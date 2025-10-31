@@ -40,22 +40,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 function showWelcomeScreen() {
   const app = document.getElementById('app');
   app.innerHTML = `
-    <div class="bg-white rounded-lg shadow-lg p-8 fade-in">
-      <h2 class="text-3xl font-bold text-gray-800 mb-4">
-        <i class="fas fa-rocket text-blue-600 mr-2"></i>
-        Welcome to the Case Study Interview System
+    <div class="bg-white rounded-lg shadow-lg p-8 fade-in border-t-4" style="border-color: #6FB43F;">
+      <h2 class="text-3xl font-bold mb-4" style="color: #6FB43F;">
+        <i class="fas fa-rocket mr-2"></i>
+        Welcome to the Renoir Case Study Interviewer
       </h2>
       <p class="text-gray-600 mb-6 text-lg">
         This system will guide you through a structured interview process to gather all the information needed to create a comprehensive case study. 
         The AI-powered assistant will ensure you provide the right level of detail and specificity.
       </p>
       
-      <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
-        <p class="text-blue-800 font-semibold mb-2">
+      <div class="border-l-4 p-4 mb-6" style="background-color: #f0f7ed; border-color: #6FB43F;">
+        <p class="font-semibold mb-2" style="color: #2D5C2E;">
           <i class="fas fa-info-circle mr-2"></i>
           What to expect:
         </p>
-        <ul class="text-blue-700 space-y-2 ml-6">
+        <ul class="space-y-2 ml-6" style="color: #2D5C2E;">
           <li><i class="fas fa-check-circle mr-2"></i>7 comprehensive phases covering all aspects of your project</li>
           <li><i class="fas fa-check-circle mr-2"></i>AI validation to ensure quality and completeness</li>
           <li><i class="fas fa-check-circle mr-2"></i>Ability to upload supporting documents</li>
@@ -85,7 +85,10 @@ function showWelcomeScreen() {
         </div>
         <button 
           onclick="startNewSession()" 
-          class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-lg transition duration-200 text-lg"
+          class="w-full text-white font-bold py-4 px-6 rounded-lg transition duration-200 text-lg shadow-lg"
+          style="background-color: #6FB43F;"
+          onmouseover="this.style.backgroundColor='#5da034'"
+          onmouseout="this.style.backgroundColor='#6FB43F'"
         >
           <i class="fas fa-play-circle mr-2"></i>
           Start New Interview
@@ -308,7 +311,10 @@ function renderTextQuestion(question, index, response) {
           data-question-text="${question.text.replace(/"/g, '&quot;')}"
           data-validation-rules='${JSON.stringify(question.validationRules)}'
           onclick="handleValidateClick(this)"
-          class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition duration-200 shadow-lg"
+          class="text-white font-bold py-3 px-6 rounded-lg transition duration-200 shadow-lg"
+          style="background-color: #6FB43F;"
+          onmouseover="this.style.backgroundColor='#5da034'"
+          onmouseout="this.style.backgroundColor='#6FB43F'"
         >
           <i class="fas fa-check-circle mr-2"></i>
           Submit Answer for Review

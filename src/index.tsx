@@ -135,6 +135,19 @@ app.post('/api/response/validate', async (c) => {
   // Rule-based validation first
   const rules = validation_rules || {};
   
+  // Check for basic quality issues
+  const hasWeirdCharacters = /[^\w\s.,!?;:()%$£€-]/i.test(answer);
+  const hasMultipleSpaces = /\s{3,}/.test(answer);
+  const tooManyCommas = (answer.match(/,/g) || []).length > answer.split(' ').length / 5;
+  
+  if (hasWeirdCharacters || hasMultipleSpaces || tooManyCommas) {
+    return c.json({
+      isValid: false,
+      feedback: 'Your answer contains formatting issues, unusual characters, or appears rushed. Please write clearly and professionally.',
+      suggestions: ['Check for typos and unusual characters', 'Use proper punctuation and spacing', 'Write in complete, professional sentences']
+    });
+  }
+  
   // Check minimum length
   if (rules.minLength && answer.length < rules.minLength) {
     return c.json({
@@ -466,32 +479,41 @@ async function validateWithOpenAI(
       messages: [
         {
           role: 'system',
-          content: `You are a STRICT quality checker for professional case study interviews. You must push back HARD on vague, generic, or incomplete answers. Your standards are HIGH.
+          content: `You are an EXTREMELY STRICT quality checker for professional Renoir Consulting case studies. You must AGGRESSIVELY push back on ANY answer that lacks precision, clarity, or completeness.
 
-BE VERY CRITICAL. Answers must be:
-- SPECIFIC (not generic statements)
-- DETAILED (concrete examples and data)
-- QUANTITATIVE (include actual numbers, percentages, metrics)
-- COMPLETE (answer ALL parts of the question)
+REJECTION CRITERIA - Reject if answer has:
+- Nonsensical text, typos, or garbled content ("characteS1", "l,ods")
+- Generic phrases without specifics ("lots of gaps", "it doesn't look good")
+- Single percentages without context (what does "67% of gaps" mean?)
+- Vague statements without clear baseline → target → improvement structure
+- Missing critical details from the question
+- Incomplete sentences or thoughts
+- Anything that sounds rushed or poorly written
 
-REJECT answers that are:
-- Generic ("good results", "improved efficiency", "worked well")
-- Missing numbers when data is needed
-- Too brief or superficial
-- Vague about details
+ACCEPTANCE CRITERIA - Accept ONLY if answer has:
+- CRYSTAL CLEAR baseline and target metrics (e.g., "efficiency improved from 67% to 90%")
+- SPECIFIC numbers with context and units
+- COMPLETE sentences with professional language
+- CONCRETE examples and data points
+- ALL parts of the question answered thoroughly
 
 ${validationPrompt}
 
-Be tough. Push back. Demand specifics. The goal is HIGH QUALITY case studies.`
+BE EXTREMELY TOUGH. Reject 80-90% of first attempts. Demand consulting-grade quality. This is for a professional services firm - writing must be EXCELLENT.`
         },
         {
           role: 'user',
-          content: `Question: "${question}"\n\nAnswer: "${answer}"\n\nEvaluate this answer STRICTLY. Most answers should be rejected on first attempt for lack of specificity.
+          content: `Question: "${question}"\n\nAnswer: "${answer}"\n\nEvaluate this answer with MAXIMUM STRICTNESS. Check for:
+1. Nonsensical text or typos
+2. Vague language without specifics
+3. Numbers without context
+4. Incomplete thoughts
+5. Poor writing quality
 
 Respond in JSON format with:
-- isValid (boolean): true ONLY if answer is highly detailed, specific, and complete
-- feedback (string): direct, critical feedback on what's missing or weak
-- suggestions (array of strings): 2-3 very specific suggestions for improvement if not valid, empty array if valid`
+- isValid (boolean): true ONLY if answer is consulting-grade quality with complete, specific data
+- feedback (string): harsh, direct criticism of what's wrong (don't be polite - be brutally honest)
+- suggestions (array of strings): 2-3 very specific, actionable improvements if not valid, empty array if valid`
         }
       ],
       temperature: 0.2,
@@ -648,21 +670,34 @@ app.get('/', (c) => {
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Case Study Interview System</title>
+        <title>Renoir Case Study Interviewer</title>
         <script src="https://cdn.tailwindcss.com"></script>
         <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+        <script>
+          tailwind.config = {
+            theme: {
+              extend: {
+                colors: {
+                  'renoir-green': '#6FB43F',
+                  'renoir-dark': '#2D5C2E',
+                  'renoir-light': '#A8D08D',
+                }
+              }
+            }
+          }
+        </script>
         <style>
           .phase-badge {
             @apply inline-block px-3 py-1 rounded-full text-sm font-semibold;
           }
-          .phase-active { @apply bg-blue-500 text-white; }
-          .phase-complete { @apply bg-green-500 text-white; }
+          .phase-active { @apply bg-renoir-green text-white; }
+          .phase-complete { @apply bg-renoir-dark text-white; }
           .phase-pending { @apply bg-gray-300 text-gray-700; }
           .question-card {
             @apply bg-white rounded-lg shadow-md p-6 mb-4 border-l-4;
           }
           .question-incomplete { @apply border-yellow-500; }
-          .question-complete { @apply border-green-500; }
+          .question-complete { @apply border-renoir-green; }
           .fade-in {
             animation: fadeIn 0.3s ease-in;
           }
@@ -675,13 +710,16 @@ app.get('/', (c) => {
     <body class="bg-gray-50 min-h-screen">
         <div class="container mx-auto px-4 py-8 max-w-5xl">
             <!-- Header -->
-            <div class="bg-white rounded-lg shadow-lg p-8 mb-6">
-                <h1 class="text-4xl font-bold text-gray-800 mb-2">
-                    <i class="fas fa-clipboard-list text-blue-600 mr-3"></i>
-                    Case Study Interview System
+            <div class="bg-white rounded-lg shadow-lg p-8 mb-6 border-t-4 border-renoir-green">
+                <div class="flex items-center justify-between mb-4">
+                    <img src="/images/logo-green.png" alt="Renoir Consulting" class="h-12 md:h-16">
+                </div>
+                <h1 class="text-3xl md:text-4xl font-bold mb-2" style="color: #6FB43F;">
+                    <i class="fas fa-clipboard-list mr-3"></i>
+                    Renoir Case Study Interviewer
                 </h1>
                 <p class="text-gray-600 text-lg">
-                    An intelligent system to help you create comprehensive case studies through structured interviews.
+                    An intelligent AI-powered system to help consultants create comprehensive case studies through structured interviews.
                 </p>
             </div>
 
