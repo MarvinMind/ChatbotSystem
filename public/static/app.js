@@ -300,21 +300,18 @@ function renderTextQuestion(question, index, response) {
       
       <div id="validation-${question.id}" class="mt-3"></div>
       
-      <div class="flex gap-3 mt-4">
-        <button 
-          onclick="saveResponse('${question.id}', ${state.currentPhase}, '${question.text.replace(/'/g, "\\'")}', ${JSON.stringify(question.validationRules)})"
-          class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200"
-        >
-          <i class="fas fa-save mr-2"></i>
-          Save Answer
-        </button>
+      <div class="mt-4">
         <button 
           onclick="validateAndComplete('${question.id}', ${state.currentPhase}, '${question.text.replace(/'/g, "\\'")}', ${JSON.stringify(question.validationRules)})"
-          class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200"
+          class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition duration-200 shadow-lg"
         >
-          <i class="fas fa-check mr-2"></i>
-          Validate & Continue
+          <i class="fas fa-check-circle mr-2"></i>
+          Submit Answer for Review
         </button>
+        <p class="text-sm text-gray-500 mt-2 italic">
+          <i class="fas fa-info-circle mr-1"></i>
+          Your answer will be automatically saved and validated by AI
+        </p>
       </div>
     </div>
   `;

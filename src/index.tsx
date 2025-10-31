@@ -459,14 +459,35 @@ async function validateWithOpenAI(
       messages: [
         {
           role: 'system',
-          content: `You are a quality checker for case study interviews. Your job is to evaluate if answers provide sufficient detail and specificity. ${validationPrompt}`
+          content: `You are a STRICT quality checker for professional case study interviews. You must push back HARD on vague, generic, or incomplete answers. Your standards are HIGH.
+
+BE VERY CRITICAL. Answers must be:
+- SPECIFIC (not generic statements)
+- DETAILED (concrete examples and data)
+- QUANTITATIVE (include actual numbers, percentages, metrics)
+- COMPLETE (answer ALL parts of the question)
+
+REJECT answers that are:
+- Generic ("good results", "improved efficiency", "worked well")
+- Missing numbers when data is needed
+- Too brief or superficial
+- Vague about details
+
+${validationPrompt}
+
+Be tough. Push back. Demand specifics. The goal is HIGH QUALITY case studies.`
         },
         {
           role: 'user',
-          content: `Question: "${question}"\n\nAnswer: "${answer}"\n\nEvaluate this answer and respond in JSON format with:\n- isValid (boolean): true if answer is sufficiently detailed and specific\n- feedback (string): brief feedback on the answer quality\n- suggestions (array of strings): 2-3 specific suggestions for improvement if not valid, empty array if valid`
+          content: `Question: "${question}"\n\nAnswer: "${answer}"\n\nEvaluate this answer STRICTLY. Most answers should be rejected on first attempt for lack of specificity.
+
+Respond in JSON format with:
+- isValid (boolean): true ONLY if answer is highly detailed, specific, and complete
+- feedback (string): direct, critical feedback on what's missing or weak
+- suggestions (array of strings): 2-3 very specific suggestions for improvement if not valid, empty array if valid`
         }
       ],
-      temperature: 0.3,
+      temperature: 0.2,
       response_format: { type: "json_object" }
     })
   });
@@ -524,7 +545,7 @@ async function generateDraftWithAI(
       messages: [
         {
           role: 'system',
-          content: `You are a professional case study writer for Renoir Consulting. Create a compelling case study following this structure inspired by the Shell UK SOV case study:
+          content: `You are a professional case study writer for Renoir Consulting. Create a compelling case study following this proven structure:
 
 1. EXECUTIVE SUMMARY (2-3 paragraphs)
    - Brief company background

@@ -30,7 +30,7 @@ export const phases: Phase[] = [
       {
         id: "client_legal_name",
         text: "What is the complete legal name and business unit designation of the client?",
-        placeholder: "e.g., Shell UK SOV (Shell Plc - UK Upstream Operations)",
+        placeholder: "e.g., Acme Manufacturing Ltd. (Acme Corp - European Operations Division)",
         type: "text",
         required: true,
         validationRules: {
