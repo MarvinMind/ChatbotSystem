@@ -135,15 +135,19 @@ app.post('/api/response/validate', async (c) => {
   // Rule-based validation first
   const rules = validation_rules || {};
   
-  // Check for basic quality issues
-  const hasWeirdCharacters = /[^\w\s.,!?;:()%$£€-]/i.test(answer);
-  const hasMultipleSpaces = /\s{3,}/.test(answer);
-  const tooManyCommas = (answer.match(/,/g) || []).length > answer.split(' ').length / 5;
+  // Check for basic quality issues (allow professional punctuation including em-dash, en-dash, quotes)
+  const hasWeirdCharacters = /[^\w\s.,!?;:()%$£€'""\u2013\u2014\u2019\u2018\-\/\[\]]/i.test(answer);
+  const hasMultipleSpaces = /\s{4,}/.test(answer); // Allow up to 3 spaces (e.g., after periods)
+  const tooManyCommas = (answer.match(/,/g) || []).length > answer.split(' ').length / 4; // More lenient
   
-  if (hasWeirdCharacters || hasMultipleSpaces || tooManyCommas) {
+  // Only reject if it has actual gibberish or clearly broken formatting
+  const hasGibberish = /[a-z]{15,}|[A-Z]{8,}/.test(answer); // Very long words without spaces
+  const hasBrokenText = /\w[,\.]{3,}/.test(answer); // Multiple punctuation marks together
+  
+  if (hasGibberish || hasBrokenText) {
     return c.json({
       isValid: false,
-      feedback: 'Your answer contains formatting issues, unusual characters, or appears rushed. Please write clearly and professionally.',
+      feedback: 'Your answer contains formatting issues or appears to have garbled text. Please check for typos and ensure text is properly formatted.',
       suggestions: ['Check for typos and unusual characters', 'Use proper punctuation and spacing', 'Write in complete, professional sentences']
     });
   }
@@ -479,41 +483,49 @@ async function validateWithOpenAI(
       messages: [
         {
           role: 'system',
-          content: `You are an EXTREMELY STRICT quality checker for professional Renoir Consulting case studies. You must AGGRESSIVELY push back on ANY answer that lacks precision, clarity, or completeness.
+          content: `You are a STRICT but FAIR quality checker for professional Renoir Consulting case studies. You must push back on poor answers while accepting well-written, professional responses.
 
-REJECTION CRITERIA - Reject if answer has:
+IMMEDIATE REJECTION - Reject if answer has:
 - Nonsensical text, typos, or garbled content ("characteS1", "l,ods")
-- Generic phrases without specifics ("lots of gaps", "it doesn't look good")
-- Single percentages without context (what does "67% of gaps" mean?)
-- Vague statements without clear baseline → target → improvement structure
-- Missing critical details from the question
-- Incomplete sentences or thoughts
-- Anything that sounds rushed or poorly written
+- Generic one-liners without details ("good results", "it went well")
+- Single numbers without context ("67%" with no explanation)
+- Vague buzzwords without substance ("synergy", "optimization" without specifics)
+- Incomplete sentences or rushed writing
+- Copy-paste filler text that doesn't answer the question
 
-ACCEPTANCE CRITERIA - Accept ONLY if answer has:
-- CRYSTAL CLEAR baseline and target metrics (e.g., "efficiency improved from 67% to 90%")
-- SPECIFIC numbers with context and units
-- COMPLETE sentences with professional language
-- CONCRETE examples and data points
-- ALL parts of the question answered thoroughly
+ACCEPT if answer demonstrates:
+- PROFESSIONAL WRITING: Complete, well-structured sentences
+- SPECIFIC DETAILS: Concrete examples, clear descriptions, named entities
+- CONTEXTUAL INFORMATION: Explains the situation, not just lists facts
+- ANSWERS THE QUESTION: Addresses what was actually asked
+- CONSULTING QUALITY: Reads like it's from an experienced consultant
+
+BALANCE:
+- If answer is well-written and addresses the question with specific details → ACCEPT
+- If answer has good content but could use more metrics → ACCEPT with gentle suggestion
+- If answer is vague, generic, or poorly written → REJECT with clear feedback
 
 ${validationPrompt}
 
-BE EXTREMELY TOUGH. Reject 80-90% of first attempts. Demand consulting-grade quality. This is for a professional services firm - writing must be EXCELLENT.`
+Be tough on nonsense, fair on professional content. The goal is quality, not perfection. Accept answers that demonstrate real knowledge and professional writing, even if they could theoretically include more data.`
         },
         {
           role: 'user',
-          content: `Question: "${question}"\n\nAnswer: "${answer}"\n\nEvaluate this answer with MAXIMUM STRICTNESS. Check for:
-1. Nonsensical text or typos
-2. Vague language without specifics
-3. Numbers without context
-4. Incomplete thoughts
-5. Poor writing quality
+          content: `Question: "${question}"\n\nAnswer: "${answer}"\n\nEvaluate this answer FAIRLY but STRICTLY:
+
+Check for REJECTION criteria:
+1. Nonsensical text, typos, or gibberish
+2. Generic one-liners without substance
+3. Vague buzzwords without specific details
+4. Incomplete or rushed writing
+
+If answer is PROFESSIONAL and SPECIFIC → Accept it
+If answer is VAGUE or POOR QUALITY → Reject it
 
 Respond in JSON format with:
-- isValid (boolean): true ONLY if answer is consulting-grade quality with complete, specific data
-- feedback (string): harsh, direct criticism of what's wrong (don't be polite - be brutally honest)
-- suggestions (array of strings): 2-3 very specific, actionable improvements if not valid, empty array if valid`
+- isValid (boolean): true if answer is well-written, specific, and addresses the question professionally
+- feedback (string): constructive feedback on quality (be direct but fair)
+- suggestions (array of strings): 2-3 specific improvements if not valid, empty array if valid`
         }
       ],
       temperature: 0.2,

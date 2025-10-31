@@ -40,6 +40,18 @@ export const phases: Phase[] = [
         }
       },
       {
+        id: "client_context",
+        text: "Provide background context about the client company - what they do, their scale, market position, and significance.",
+        placeholder: "e.g., Viracopos International Airport (VCP) in Campinas is one of Brazil's busiest cargo hubs, handling a significant share of the country's import and export volume. The facility employs 2,500 staff and processes over 500,000 tons of cargo annually...",
+        type: "textarea",
+        required: true,
+        validationRules: {
+          minLength: 100,
+          aiValidation: true,
+          aiValidationPrompt: "This should provide clear context about the client's business, scale, and market position. Look for specific details about what they do, their size, and why they're significant. Generic descriptions should be challenged."
+        }
+      },
+      {
         id: "organizational_context",
         text: "Walk me through the specific organizational context that created the need for this engagement. What was happening in the organization?",
         placeholder: "Describe the organizational changes, challenges, market pressures, or internal issues...",
