@@ -302,7 +302,12 @@ function renderTextQuestion(question, index, response) {
       
       <div class="mt-4">
         <button 
-          onclick="validateAndComplete('${question.id}', ${state.currentPhase}, '${question.text.replace(/'/g, "\\'")}', ${JSON.stringify(question.validationRules)})"
+          id="submit-${question.id}"
+          data-question-id="${question.id}"
+          data-phase="${state.currentPhase}"
+          data-question-text="${question.text.replace(/"/g, '&quot;')}"
+          data-validation-rules='${JSON.stringify(question.validationRules)}'
+          onclick="handleValidateClick(this)"
           class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition duration-200 shadow-lg"
         >
           <i class="fas fa-check-circle mr-2"></i>
@@ -395,6 +400,16 @@ async function saveResponse(questionId, phase, questionText, validationRules) {
     console.error('Error saving response:', error);
     validationDiv.innerHTML = '<p class="text-red-600"><i class="fas fa-exclamation-circle mr-2"></i>Failed to save. Please try again.</p>';
   }
+}
+
+// Handle validate button click
+function handleValidateClick(button) {
+  const questionId = button.dataset.questionId;
+  const phase = parseInt(button.dataset.phase);
+  const questionText = button.dataset.questionText;
+  const validationRules = JSON.parse(button.dataset.validationRules);
+  
+  validateAndComplete(questionId, phase, questionText, validationRules);
 }
 
 // Validate and complete response
