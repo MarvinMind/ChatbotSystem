@@ -35,8 +35,7 @@ export const phases: Phase[] = [
         required: true,
         validationRules: {
           minLength: 10,
-          aiValidation: true,
-          aiValidationPrompt: "Verify this is a complete legal business name with proper structure (parent company, division, etc.). Push back if it's too generic or incomplete."
+          aiValidation: false
         }
       },
       {

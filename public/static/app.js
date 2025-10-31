@@ -311,18 +311,19 @@ function renderTextQuestion(question, index, response) {
           data-question-text="${question.text.replace(/"/g, '&quot;')}"
           data-validation-rules='${JSON.stringify(question.validationRules)}'
           data-is-complete="${response?.is_complete ? 'true' : 'false'}"
+          data-needs-ai="${question.validationRules.aiValidation}"
           onclick="handleValidateClick(this)"
-          class="text-white font-bold py-3 px-6 rounded-lg transition duration-200 shadow-lg ${response?.is_complete ? 'opacity-90' : ''}"
-          style="background-color: ${response?.is_complete ? '#2D5C2E' : '#6FB43F'};"
-          onmouseover="this.style.backgroundColor='${response?.is_complete ? '#1f4020' : '#5da034'}'"
-          onmouseout="this.style.backgroundColor='${response?.is_complete ? '#2D5C2E' : '#6FB43F'}'"
+          class="text-white font-bold py-3 px-6 rounded-lg transition duration-200 shadow-lg"
+          style="background-color: ${response?.is_complete ? '#2D5C2E' : (answer && !response?.is_complete ? '#DC2626' : '#3B82F6')};"
+          onmouseover="this.style.backgroundColor='${response?.is_complete ? '#1f4020' : (answer && !response?.is_complete ? '#B91C1C' : '#2563EB')}'"
+          onmouseout="this.style.backgroundColor='${response?.is_complete ? '#2D5C2E' : (answer && !response?.is_complete ? '#DC2626' : '#3B82F6')}'"
         >
           <i class="fas ${response?.is_complete ? 'fa-check-double' : 'fa-check-circle'} mr-2"></i>
-          ${response?.is_complete ? 'Answer Validated ✓' : 'Submit Answer for Review'}
+          ${response?.is_complete ? 'Answer Validated ✓' : (question.validationRules.aiValidation ? 'Submit for AI Review' : 'Save Answer')}
         </button>
         <p class="text-sm ${response?.is_complete ? 'text-green-600' : 'text-gray-500'} mt-2 italic">
           <i class="fas ${response?.is_complete ? 'fa-check-circle' : 'fa-info-circle'} mr-1"></i>
-          ${response?.is_complete ? 'This answer has been validated by AI and saved' : 'Your answer will be automatically saved and validated by AI'}
+          ${response?.is_complete ? 'Answer saved and validated' : (question.validationRules.aiValidation ? 'Your answer will be validated by AI' : 'Your answer will be saved automatically')}
         </p>
       </div>
     </div>
@@ -415,8 +416,88 @@ function handleValidateClick(button) {
   const phase = parseInt(button.dataset.phase);
   const questionText = button.dataset.questionText;
   const validationRules = JSON.parse(button.dataset.validationRules);
+  const needsAI = button.dataset.needsAi === 'true';
   
-  validateAndComplete(questionId, phase, questionText, validationRules);
+  if (needsAI) {
+    // Complex question - needs AI validation
+    validateAndComplete(questionId, phase, questionText, validationRules);
+  } else {
+    // Simple question - just save and mark complete
+    saveAndCompleteSimple(questionId, phase, questionText, validationRules);
+  }
+}
+
+// Save and complete simple (non-AI) questions
+async function saveAndCompleteSimple(questionId, phase, questionText, validationRules) {
+  const answer = document.getElementById(questionId).value.trim();
+  const validationDiv = document.getElementById(`validation-${questionId}`);
+  
+  // Check if answer is empty
+  if (!answer) {
+    validationDiv.innerHTML = `
+      <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded">
+        <p class="text-red-800 font-semibold">
+          <i class="fas fa-exclamation-circle mr-2"></i>
+          Please provide an answer before saving.
+        </p>
+      </div>
+    `;
+    return;
+  }
+  
+  // Check minimum length if specified
+  if (validationRules.minLength && answer.length < validationRules.minLength) {
+    validationDiv.innerHTML = `
+      <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded">
+        <p class="text-red-800 font-semibold">
+          <i class="fas fa-exclamation-circle mr-2"></i>
+          Please provide at least ${validationRules.minLength} characters. Current: ${answer.length}
+        </p>
+      </div>
+    `;
+    return;
+  }
+  
+  try {
+    validationDiv.innerHTML = '<p class="text-blue-600"><i class="fas fa-spinner fa-spin mr-2"></i>Saving...</p>';
+    
+    // Save the response
+    await axios.post('/api/response/save', {
+      session_id: state.sessionId,
+      phase: phase,
+      question_id: questionId,
+      question_text: questionText,
+      answer: answer
+    });
+
+    // Mark as complete
+    await axios.post('/api/response/complete', {
+      session_id: state.sessionId,
+      question_id: questionId
+    });
+
+    // Update local state
+    if (!state.responses[questionId]) {
+      state.responses[questionId] = {};
+    }
+    state.responses[questionId].is_complete = true;
+    state.responses[questionId].answer = answer;
+
+    validationDiv.innerHTML = `
+      <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded">
+        <p class="text-green-800 font-semibold">
+          <i class="fas fa-check-circle mr-2"></i>
+          Answer saved successfully!
+        </p>
+      </div>
+    `;
+
+    // Refresh the view to show completion
+    setTimeout(() => showInterviewScreen(), 1000);
+  } catch (error) {
+    console.error('Error saving response:', error);
+    validationDiv.innerHTML = '<p class="text-red-600"><i class="fas fa-exclamation-circle mr-2"></i>Failed to save. Please try again.</p>';
+  }
 }
 
 // Validate and complete response
