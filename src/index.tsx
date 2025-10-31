@@ -1,12 +1,677 @@
-import { Hono } from 'hono'
-import { renderer } from './renderer'
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { serveStatic } from 'hono/cloudflare-workers';
+import type { Bindings, Session, Response, ValidationResult } from './types';
+import { phases } from './questions';
 
-const app = new Hono()
+const app = new Hono<{ Bindings: Bindings }>();
 
-app.use(renderer)
+// Enable CORS for API routes
+app.use('/api/*', cors());
+
+// Serve static files
+app.use('/static/*', serveStatic({ root: './public' }));
+
+// ========================================
+// API ROUTES
+// ========================================
+
+// Create new session
+app.post('/api/session/create', async (c) => {
+  const { consultant_name, consultant_email } = await c.req.json();
+  
+  if (!consultant_name || !consultant_email) {
+    return c.json({ error: 'Consultant name and email are required' }, 400);
+  }
+
+  const sessionId = crypto.randomUUID();
+  
+  try {
+    await c.env.DB.prepare(`
+      INSERT INTO sessions (id, consultant_name, consultant_email, current_phase, status)
+      VALUES (?, ?, ?, 1, 'in_progress')
+    `).bind(sessionId, consultant_name, consultant_email).run();
+
+    return c.json({ 
+      success: true, 
+      session_id: sessionId,
+      message: 'Session created successfully'
+    });
+  } catch (error) {
+    console.error('Error creating session:', error);
+    return c.json({ error: 'Failed to create session' }, 500);
+  }
+});
+
+// Get session details
+app.get('/api/session/:sessionId', async (c) => {
+  const sessionId = c.req.param('sessionId');
+  
+  try {
+    const session = await c.env.DB.prepare(`
+      SELECT * FROM sessions WHERE id = ?
+    `).bind(sessionId).first<Session>();
+
+    if (!session) {
+      return c.json({ error: 'Session not found' }, 404);
+    }
+
+    return c.json({ success: true, session });
+  } catch (error) {
+    console.error('Error fetching session:', error);
+    return c.json({ error: 'Failed to fetch session' }, 500);
+  }
+});
+
+// Get all responses for a session
+app.get('/api/session/:sessionId/responses', async (c) => {
+  const sessionId = c.req.param('sessionId');
+  
+  try {
+    const responses = await c.env.DB.prepare(`
+      SELECT * FROM responses WHERE session_id = ? ORDER BY phase, question_id
+    `).bind(sessionId).all<Response>();
+
+    return c.json({ success: true, responses: responses.results || [] });
+  } catch (error) {
+    console.error('Error fetching responses:', error);
+    return c.json({ error: 'Failed to fetch responses' }, 500);
+  }
+});
+
+// Save or update response
+app.post('/api/response/save', async (c) => {
+  const { session_id, phase, question_id, question_text, answer } = await c.req.json();
+  
+  if (!session_id || !phase || !question_id) {
+    return c.json({ error: 'Missing required fields' }, 400);
+  }
+
+  try {
+    // Check if response already exists
+    const existing = await c.env.DB.prepare(`
+      SELECT id FROM responses WHERE session_id = ? AND question_id = ?
+    `).bind(session_id, question_id).first<{ id: number }>();
+
+    if (existing) {
+      // Update existing response
+      await c.env.DB.prepare(`
+        UPDATE responses 
+        SET answer = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).bind(answer, existing.id).run();
+    } else {
+      // Insert new response
+      await c.env.DB.prepare(`
+        INSERT INTO responses (session_id, phase, question_id, question_text, answer, is_complete)
+        VALUES (?, ?, ?, ?, ?, 0)
+      `).bind(session_id, phase, question_id, question_text, answer).run();
+    }
+
+    // Update session timestamp
+    await c.env.DB.prepare(`
+      UPDATE sessions SET updated_at = CURRENT_TIMESTAMP WHERE id = ?
+    `).bind(session_id).run();
+
+    return c.json({ success: true, message: 'Response saved' });
+  } catch (error) {
+    console.error('Error saving response:', error);
+    return c.json({ error: 'Failed to save response' }, 500);
+  }
+});
+
+// Validate response with AI
+app.post('/api/response/validate', async (c) => {
+  const { question_id, question_text, answer, validation_prompt, validation_rules } = await c.req.json();
+  
+  if (!answer || answer.trim().length === 0) {
+    return c.json({ 
+      isValid: false, 
+      feedback: 'Please provide an answer before continuing.',
+      suggestions: []
+    });
+  }
+
+  // Rule-based validation first
+  const rules = validation_rules || {};
+  
+  // Check minimum length
+  if (rules.minLength && answer.length < rules.minLength) {
+    return c.json({
+      isValid: false,
+      feedback: `Your answer is too brief. Please provide more detail (at least ${rules.minLength} characters). Current length: ${answer.length}`,
+      suggestions: ['Add more specific details', 'Include concrete examples', 'Provide quantitative data where applicable']
+    });
+  }
+
+  // Check for numbers if required
+  if (rules.requiresNumbers) {
+    const hasNumbers = /\d+/.test(answer);
+    if (!hasNumbers) {
+      return c.json({
+        isValid: false,
+        feedback: 'This question requires specific numbers or quantitative data. Please include actual metrics, percentages, or numerical values.',
+        suggestions: ['Add baseline metrics', 'Include target numbers', 'Specify quantities or percentages']
+      });
+    }
+  }
+
+  // Check for percentages if required
+  if (rules.requiresPercentages) {
+    const hasPercentages = /%|percent/i.test(answer);
+    if (!hasPercentages) {
+      return c.json({
+        isValid: false,
+        feedback: 'Please include percentage improvements or percentage-based metrics in your answer.',
+        suggestions: ['Specify percentage changes', 'Include before/after percentages', 'Add percentage-based targets']
+      });
+    }
+  }
+
+  // Check for financial data if required
+  if (rules.requiresFinancialData) {
+    const hasFinancial = /\$|£|€|USD|GBP|EUR|ROI|revenue|cost|saving|million|thousand/i.test(answer);
+    if (!hasFinancial) {
+      return c.json({
+        isValid: false,
+        feedback: 'This question requires financial data such as costs, savings, ROI, or revenue figures.',
+        suggestions: ['Add financial impact numbers', 'Include ROI calculations', 'Specify cost savings or revenue improvements']
+      });
+    }
+  }
+
+  // AI validation if enabled
+  if (rules.aiValidation && validation_prompt) {
+    try {
+      const aiValidation = await validateWithOpenAI(
+        c.env.OPENAI_API_KEY,
+        question_text,
+        answer,
+        validation_prompt
+      );
+      
+      return c.json(aiValidation);
+    } catch (error) {
+      console.error('AI validation error:', error);
+      // If AI validation fails, accept the response if it passed rule-based validation
+      return c.json({
+        isValid: true,
+        feedback: 'Your answer has been saved. (AI validation temporarily unavailable)',
+        suggestions: []
+      });
+    }
+  }
+
+  return c.json({
+    isValid: true,
+    feedback: 'Great! Your answer looks good.',
+    suggestions: []
+  });
+});
+
+// Mark response as complete
+app.post('/api/response/complete', async (c) => {
+  const { session_id, question_id } = await c.req.json();
+  
+  try {
+    await c.env.DB.prepare(`
+      UPDATE responses 
+      SET is_complete = 1, updated_at = CURRENT_TIMESTAMP
+      WHERE session_id = ? AND question_id = ?
+    `).bind(session_id, question_id).run();
+
+    return c.json({ success: true });
+  } catch (error) {
+    console.error('Error marking response complete:', error);
+    return c.json({ error: 'Failed to mark response as complete' }, 500);
+  }
+});
+
+// Update session phase
+app.post('/api/session/update-phase', async (c) => {
+  const { session_id, phase } = await c.req.json();
+  
+  try {
+    await c.env.DB.prepare(`
+      UPDATE sessions 
+      SET current_phase = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).bind(phase, session_id).run();
+
+    return c.json({ success: true });
+  } catch (error) {
+    console.error('Error updating phase:', error);
+    return c.json({ error: 'Failed to update phase' }, 500);
+  }
+});
+
+// File upload endpoint
+app.post('/api/upload', async (c) => {
+  const formData = await c.req.formData();
+  const file = formData.get('file') as File;
+  const sessionId = formData.get('session_id') as string;
+  const phase = parseInt(formData.get('phase') as string);
+  
+  if (!file || !sessionId || !phase) {
+    return c.json({ error: 'Missing required fields' }, 400);
+  }
+
+  try {
+    const fileBuffer = await file.arrayBuffer();
+    const r2Key = `${sessionId}/${phase}/${Date.now()}-${file.name}`;
+    
+    await c.env.R2.put(r2Key, fileBuffer, {
+      httpMetadata: {
+        contentType: file.type
+      }
+    });
+
+    // Save file metadata to database
+    await c.env.DB.prepare(`
+      INSERT INTO uploaded_files (session_id, phase, file_name, file_type, file_size, r2_key)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).bind(sessionId, phase, file.name, file.type, file.size, r2Key).run();
+
+    return c.json({ 
+      success: true, 
+      message: 'File uploaded successfully',
+      file_name: file.name
+    });
+  } catch (error) {
+    console.error('Error uploading file:', error);
+    return c.json({ error: 'Failed to upload file' }, 500);
+  }
+});
+
+// Get uploaded files for session
+app.get('/api/session/:sessionId/files', async (c) => {
+  const sessionId = c.req.param('sessionId');
+  
+  try {
+    const files = await c.env.DB.prepare(`
+      SELECT * FROM uploaded_files WHERE session_id = ? ORDER BY phase, uploaded_at
+    `).bind(sessionId).all();
+
+    return c.json({ success: true, files: files.results || [] });
+  } catch (error) {
+    console.error('Error fetching files:', error);
+    return c.json({ error: 'Failed to fetch files' }, 500);
+  }
+});
+
+// Generate draft case study
+app.post('/api/draft/generate', async (c) => {
+  const { session_id } = await c.req.json();
+  
+  try {
+    // Get all responses
+    const responses = await c.env.DB.prepare(`
+      SELECT * FROM responses WHERE session_id = ? ORDER BY phase, question_id
+    `).bind(session_id).all<Response>();
+
+    // Get session details
+    const session = await c.env.DB.prepare(`
+      SELECT * FROM sessions WHERE id = ?
+    `).bind(session_id).first<Session>();
+
+    if (!session) {
+      return c.json({ error: 'Session not found' }, 404);
+    }
+
+    // Generate draft using OpenAI
+    const draftContent = await generateDraftWithAI(
+      c.env.OPENAI_API_KEY,
+      session,
+      responses.results || []
+    );
+
+    // Save draft to database
+    await c.env.DB.prepare(`
+      INSERT INTO drafts (session_id, draft_content, version)
+      VALUES (?, ?, 1)
+    `).bind(session_id, draftContent).run();
+
+    // Update session status
+    await c.env.DB.prepare(`
+      UPDATE sessions SET status = 'draft_ready', updated_at = CURRENT_TIMESTAMP WHERE id = ?
+    `).bind(session_id).run();
+
+    return c.json({ 
+      success: true, 
+      draft: draftContent,
+      message: 'Draft generated successfully'
+    });
+  } catch (error) {
+    console.error('Error generating draft:', error);
+    return c.json({ error: 'Failed to generate draft' }, 500);
+  }
+});
+
+// Update draft
+app.post('/api/draft/update', async (c) => {
+  const { session_id, draft_content } = await c.req.json();
+  
+  try {
+    // Get current version
+    const latestDraft = await c.env.DB.prepare(`
+      SELECT version FROM drafts WHERE session_id = ? ORDER BY version DESC LIMIT 1
+    `).bind(session_id).first<{ version: number }>();
+
+    const newVersion = (latestDraft?.version || 0) + 1;
+
+    // Save new version
+    await c.env.DB.prepare(`
+      INSERT INTO drafts (session_id, draft_content, version)
+      VALUES (?, ?, ?)
+    `).bind(session_id, draft_content, newVersion).run();
+
+    return c.json({ success: true, version: newVersion });
+  } catch (error) {
+    console.error('Error updating draft:', error);
+    return c.json({ error: 'Failed to update draft' }, 500);
+  }
+});
+
+// Get latest draft
+app.get('/api/draft/:sessionId', async (c) => {
+  const sessionId = c.req.param('sessionId');
+  
+  try {
+    const draft = await c.env.DB.prepare(`
+      SELECT * FROM drafts WHERE session_id = ? ORDER BY version DESC LIMIT 1
+    `).bind(sessionId).first();
+
+    if (!draft) {
+      return c.json({ error: 'No draft found' }, 404);
+    }
+
+    return c.json({ success: true, draft });
+  } catch (error) {
+    console.error('Error fetching draft:', error);
+    return c.json({ error: 'Failed to fetch draft' }, 500);
+  }
+});
+
+// Submit draft via email
+app.post('/api/draft/submit', async (c) => {
+  const { session_id } = await c.req.json();
+  
+  try {
+    // Get session and draft
+    const session = await c.env.DB.prepare(`
+      SELECT * FROM sessions WHERE id = ?
+    `).bind(session_id).first<Session>();
+
+    const draft = await c.env.DB.prepare(`
+      SELECT * FROM drafts WHERE session_id = ? ORDER BY version DESC LIMIT 1
+    `).bind(session_id).first<{ draft_content: string }>();
+
+    if (!session || !draft) {
+      return c.json({ error: 'Session or draft not found' }, 404);
+    }
+
+    // Send email via Resend
+    await sendEmailViaResend(
+      c.env.RESEND_API_KEY,
+      c.env.MARKETING_EMAIL,
+      session,
+      draft.draft_content
+    );
+
+    // Update session status
+    await c.env.DB.prepare(`
+      UPDATE sessions SET status = 'submitted', updated_at = CURRENT_TIMESTAMP WHERE id = ?
+    `).bind(session_id).run();
+
+    return c.json({ 
+      success: true, 
+      message: 'Draft submitted successfully to marketing team'
+    });
+  } catch (error) {
+    console.error('Error submitting draft:', error);
+    return c.json({ error: 'Failed to submit draft' }, 500);
+  }
+});
+
+// Get phases configuration
+app.get('/api/phases', (c) => {
+  return c.json({ success: true, phases });
+});
+
+// ========================================
+// HELPER FUNCTIONS
+// ========================================
+
+async function validateWithOpenAI(
+  apiKey: string,
+  question: string,
+  answer: string,
+  validationPrompt: string
+): Promise<ValidationResult> {
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'system',
+          content: `You are a quality checker for case study interviews. Your job is to evaluate if answers provide sufficient detail and specificity. ${validationPrompt}`
+        },
+        {
+          role: 'user',
+          content: `Question: "${question}"\n\nAnswer: "${answer}"\n\nEvaluate this answer and respond in JSON format with:\n- isValid (boolean): true if answer is sufficiently detailed and specific\n- feedback (string): brief feedback on the answer quality\n- suggestions (array of strings): 2-3 specific suggestions for improvement if not valid, empty array if valid`
+        }
+      ],
+      temperature: 0.3,
+      response_format: { type: "json_object" }
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error('OpenAI API request failed');
+  }
+
+  const data = await response.json();
+  const result = JSON.parse(data.choices[0].message.content);
+  
+  return {
+    isValid: result.isValid || false,
+    feedback: result.feedback || 'Please provide more detail.',
+    suggestions: result.suggestions || []
+  };
+}
+
+async function generateDraftWithAI(
+  apiKey: string,
+  session: Session,
+  responses: Response[]
+): Promise<string> {
+  // Organize responses by phase
+  const responsesByPhase: { [key: number]: Response[] } = {};
+  responses.forEach(r => {
+    if (!responsesByPhase[r.phase]) {
+      responsesByPhase[r.phase] = [];
+    }
+    responsesByPhase[r.phase].push(r);
+  });
+
+  // Build context for AI
+  let context = `Generate a professional case study based on the following interview responses:\n\n`;
+  context += `Consultant: ${session.consultant_name} (${session.consultant_email})\n`;
+  context += `Client: ${session.client_name || 'Not specified'}\n\n`;
+
+  for (let phase = 1; phase <= 7; phase++) {
+    if (responsesByPhase[phase]) {
+      context += `\n=== PHASE ${phase} ===\n`;
+      responsesByPhase[phase].forEach(r => {
+        context += `\nQ: ${r.question_text}\nA: ${r.answer || 'No answer provided'}\n`;
+      });
+    }
+  }
+
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o',
+      messages: [
+        {
+          role: 'system',
+          content: `You are a professional case study writer for Renoir Consulting. Create a compelling case study following this structure inspired by the Shell UK SOV case study:
+
+1. EXECUTIVE SUMMARY (2-3 paragraphs)
+   - Brief company background
+   - The challenge/context
+   - The solution approach
+   - Key results achieved
+
+2. ANALYSIS (The Challenge)
+   - Detailed organizational context
+   - Specific challenges and pain points
+   - Gap-to-potential analysis
+   - Why Renoir was selected
+
+3. SOLUTION (The Approach)
+   - Project structure and evolution
+   - Operating Cadence methodology
+   - Implementation mechanics
+   - Behavioral transformation approach
+
+4. RESULTS
+   - Specific operational improvements (with percentages)
+   - Financial impact (with numbers)
+   - Behavioral changes observed
+   - Sustainability mechanisms
+
+5. CLIENT TESTIMONIAL
+   - Include direct quotes from client stakeholders
+   - Focus on results and transformation
+
+Write in a professional, engaging tone. Use specific data and metrics. Structure the content with clear headings and bullet points where appropriate. Make it compelling but factual.`
+        },
+        {
+          role: 'user',
+          content: context
+        }
+      ],
+      temperature: 0.7,
+      max_tokens: 4000
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error('OpenAI API request failed');
+  }
+
+  const data = await response.json();
+  return data.choices[0].message.content;
+}
+
+async function sendEmailViaResend(
+  apiKey: string,
+  marketingEmail: string,
+  session: Session,
+  draftContent: string
+): Promise<void> {
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      from: 'Case Study System <noreply@yourdomain.com>',
+      to: marketingEmail,
+      subject: `New Case Study Draft - ${session.client_name || 'Client'}`,
+      html: `
+        <h2>New Case Study Draft Submitted</h2>
+        <p><strong>Consultant:</strong> ${session.consultant_name} (${session.consultant_email})</p>
+        <p><strong>Client:</strong> ${session.client_name || 'Not specified'}</p>
+        <p><strong>Submitted:</strong> ${new Date().toLocaleString()}</p>
+        <hr>
+        <div style="white-space: pre-wrap; font-family: Arial, sans-serif;">
+          ${draftContent.replace(/\n/g, '<br>')}
+        </div>
+      `
+    })
+  });
+
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Resend API error: ${error}`);
+  }
+}
+
+// ========================================
+// MAIN APPLICATION PAGE
+// ========================================
 
 app.get('/', (c) => {
-  return c.render(<h1>Hello!</h1>)
-})
+  return c.html(`
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Case Study Interview System</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+        <style>
+          .phase-badge {
+            @apply inline-block px-3 py-1 rounded-full text-sm font-semibold;
+          }
+          .phase-active { @apply bg-blue-500 text-white; }
+          .phase-complete { @apply bg-green-500 text-white; }
+          .phase-pending { @apply bg-gray-300 text-gray-700; }
+          .question-card {
+            @apply bg-white rounded-lg shadow-md p-6 mb-4 border-l-4;
+          }
+          .question-incomplete { @apply border-yellow-500; }
+          .question-complete { @apply border-green-500; }
+          .fade-in {
+            animation: fadeIn 0.3s ease-in;
+          }
+          @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+        </style>
+    </head>
+    <body class="bg-gray-50 min-h-screen">
+        <div class="container mx-auto px-4 py-8 max-w-5xl">
+            <!-- Header -->
+            <div class="bg-white rounded-lg shadow-lg p-8 mb-6">
+                <h1 class="text-4xl font-bold text-gray-800 mb-2">
+                    <i class="fas fa-clipboard-list text-blue-600 mr-3"></i>
+                    Case Study Interview System
+                </h1>
+                <p class="text-gray-600 text-lg">
+                    An intelligent system to help you create comprehensive case studies through structured interviews.
+                </p>
+            </div>
 
-export default app
+            <!-- Main Content Area -->
+            <div id="app">
+                <!-- Loading state -->
+                <div class="text-center py-12">
+                    <i class="fas fa-spinner fa-spin text-4xl text-blue-600 mb-4"></i>
+                    <p class="text-gray-600">Loading...</p>
+                </div>
+            </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+        <script src="/static/app.js"></script>
+    </body>
+    </html>
+  `);
+});
+
+export default app;
