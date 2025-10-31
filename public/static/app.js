@@ -310,18 +310,19 @@ function renderTextQuestion(question, index, response) {
           data-phase="${state.currentPhase}"
           data-question-text="${question.text.replace(/"/g, '&quot;')}"
           data-validation-rules='${JSON.stringify(question.validationRules)}'
+          data-is-complete="${response?.is_complete ? 'true' : 'false'}"
           onclick="handleValidateClick(this)"
-          class="text-white font-bold py-3 px-6 rounded-lg transition duration-200 shadow-lg"
-          style="background-color: #6FB43F;"
-          onmouseover="this.style.backgroundColor='#5da034'"
-          onmouseout="this.style.backgroundColor='#6FB43F'"
+          class="text-white font-bold py-3 px-6 rounded-lg transition duration-200 shadow-lg ${response?.is_complete ? 'opacity-90' : ''}"
+          style="background-color: ${response?.is_complete ? '#2D5C2E' : '#6FB43F'};"
+          onmouseover="this.style.backgroundColor='${response?.is_complete ? '#1f4020' : '#5da034'}'"
+          onmouseout="this.style.backgroundColor='${response?.is_complete ? '#2D5C2E' : '#6FB43F'}'"
         >
-          <i class="fas fa-check-circle mr-2"></i>
-          Submit Answer for Review
+          <i class="fas ${response?.is_complete ? 'fa-check-double' : 'fa-check-circle'} mr-2"></i>
+          ${response?.is_complete ? 'Answer Validated ✓' : 'Submit Answer for Review'}
         </button>
-        <p class="text-sm text-gray-500 mt-2 italic">
-          <i class="fas fa-info-circle mr-1"></i>
-          Your answer will be automatically saved and validated by AI
+        <p class="text-sm ${response?.is_complete ? 'text-green-600' : 'text-gray-500'} mt-2 italic">
+          <i class="fas ${response?.is_complete ? 'fa-check-circle' : 'fa-info-circle'} mr-1"></i>
+          ${response?.is_complete ? 'This answer has been validated by AI and saved' : 'Your answer will be automatically saved and validated by AI'}
         </p>
       </div>
     </div>

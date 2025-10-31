@@ -724,7 +724,7 @@ app.get('/', (c) => {
             <!-- Header -->
             <div class="bg-white rounded-lg shadow-lg p-8 mb-6 border-t-4 border-renoir-green">
                 <div class="flex items-center justify-between mb-4">
-                    <img src="/images/logo-green.png" alt="Renoir Consulting" class="h-12 md:h-16">
+                    <img src="/static/images/logo-green.png" alt="Renoir Consulting" class="h-12 md:h-16">
                 </div>
                 <h1 class="text-3xl md:text-4xl font-bold mb-2" style="color: #6FB43F;">
                     <i class="fas fa-clipboard-list mr-3"></i>
