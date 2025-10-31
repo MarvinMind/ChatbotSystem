@@ -10,13 +10,7 @@
     {
       "binding": "DB",
       "database_name": "casestudy-production",
-      "database_id": "to-be-created"
-    }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "R2",
-      "bucket_name": "casestudy-uploads"
+      "database_id": "b7d53f2d-0f1f-434f-8ce1-7644f9550823"
     }
   ]
 }

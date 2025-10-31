@@ -256,6 +256,13 @@ app.post('/api/upload', async (c) => {
     return c.json({ error: 'Missing required fields' }, 400);
   }
 
+  // Check if R2 is available
+  if (!c.env.R2) {
+    return c.json({ 
+      error: 'File uploads are not enabled. Please enable R2 in Cloudflare dashboard.' 
+    }, 503);
+  }
+
   try {
     const fileBuffer = await file.arrayBuffer();
     const r2Key = `${sessionId}/${phase}/${Date.now()}-${file.name}`;
