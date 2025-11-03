@@ -16,6 +16,219 @@ app.use('/static/*', serveStatic({ root: './public' }));
 // API ROUTES
 // ========================================
 
+// ========================================
+// AUTHENTICATION ENDPOINTS
+// ========================================
+
+// User login
+app.post('/api/auth/login', async (c) => {
+  const { email, password } = await c.req.json();
+  
+  if (!email || !password) {
+    return c.json({ error: 'Email and password are required' }, 400);
+  }
+
+  try {
+    // Simple password hashing (in production, use bcrypt)
+    const passwordHash = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(password)
+    );
+    const hashHex = Array.from(new Uint8Array(passwordHash))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('');
+
+    const user = await c.env.DB.prepare(`
+      SELECT id, email, name, role FROM users 
+      WHERE email = ? AND password_hash = ?
+    `).bind(email, hashHex).first();
+
+    if (!user) {
+      return c.json({ error: 'Invalid email or password' }, 401);
+    }
+
+    // Update last login
+    await c.env.DB.prepare(`
+      UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?
+    `).bind(user.id).run();
+
+    return c.json({ 
+      success: true, 
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role
+      }
+    });
+  } catch (error) {
+    console.error('Error during login:', error);
+    return c.json({ error: 'Login failed' }, 500);
+  }
+});
+
+// User registration (PM only, admin created manually)
+app.post('/api/auth/register', async (c) => {
+  const { email, name, password } = await c.req.json();
+  
+  if (!email || !name || !password) {
+    return c.json({ error: 'Email, name, and password are required' }, 400);
+  }
+
+  try {
+    // Hash password
+    const passwordHash = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(password)
+    );
+    const hashHex = Array.from(new Uint8Array(passwordHash))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('');
+
+    await c.env.DB.prepare(`
+      INSERT INTO users (email, name, password_hash, role)
+      VALUES (?, ?, ?, 'pm')
+    `).bind(email, name, hashHex).run();
+
+    const user = await c.env.DB.prepare(`
+      SELECT id, email, name, role FROM users WHERE email = ?
+    `).bind(email).first();
+
+    return c.json({ 
+      success: true, 
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role
+      }
+    });
+  } catch (error) {
+    console.error('Error during registration:', error);
+    if (error.message && error.message.includes('UNIQUE')) {
+      return c.json({ error: 'Email already registered' }, 400);
+    }
+    return c.json({ error: 'Registration failed' }, 500);
+  }
+});
+
+// ========================================
+// PROJECT MANAGEMENT ENDPOINTS
+// ========================================
+
+// Get all projects for a user (PM dashboard)
+app.get('/api/projects/user/:userId', async (c) => {
+  const userId = c.req.param('userId');
+
+  try {
+    const projects = await c.env.DB.prepare(`
+      SELECT p.*, s.consultant_name, s.consultant_email
+      FROM projects p
+      LEFT JOIN sessions s ON p.session_id = s.id
+      WHERE p.user_id = ?
+      ORDER BY p.updated_at DESC
+    `).bind(userId).all();
+
+    return c.json({ success: true, projects: projects.results || [] });
+  } catch (error) {
+    console.error('Error fetching projects:', error);
+    return c.json({ error: 'Failed to fetch projects' }, 500);
+  }
+});
+
+// Get all projects (Admin dashboard)
+app.get('/api/projects/all', async (c) => {
+  try {
+    const projects = await c.env.DB.prepare(`
+      SELECT p.*, s.consultant_name, s.consultant_email, u.name as pm_name, u.email as pm_email
+      FROM projects p
+      LEFT JOIN sessions s ON p.session_id = s.id
+      LEFT JOIN users u ON p.user_id = u.id
+      ORDER BY p.updated_at DESC
+    `).all();
+
+    return c.json({ success: true, projects: projects.results || [] });
+  } catch (error) {
+    console.error('Error fetching all projects:', error);
+    return c.json({ error: 'Failed to fetch projects' }, 500);
+  }
+});
+
+// Create new project
+app.post('/api/projects/create', async (c) => {
+  const { user_id, project_name, consultant_name, consultant_email } = await c.req.json();
+  
+  if (!user_id || !project_name || !consultant_name || !consultant_email) {
+    return c.json({ error: 'Missing required fields' }, 400);
+  }
+
+  const sessionId = crypto.randomUUID();
+  
+  try {
+    // Create session
+    await c.env.DB.prepare(`
+      INSERT INTO sessions (id, consultant_name, consultant_email, current_phase, status, user_id)
+      VALUES (?, ?, ?, 1, 'in_progress', ?)
+    `).bind(sessionId, consultant_name, consultant_email, user_id).run();
+
+    // Create project
+    await c.env.DB.prepare(`
+      INSERT INTO projects (user_id, session_id, project_name, current_section, progress_percentage)
+      VALUES (?, ?, ?, 1, 0)
+    `).bind(user_id, sessionId, project_name).run();
+
+    return c.json({ 
+      success: true, 
+      session_id: sessionId,
+      project_name: project_name
+    });
+  } catch (error) {
+    console.error('Error creating project:', error);
+    return c.json({ error: 'Failed to create project' }, 500);
+  }
+});
+
+// Update project progress
+app.post('/api/projects/update-progress', async (c) => {
+  const { session_id } = await c.req.json();
+  
+  if (!session_id) {
+    return c.json({ error: 'Session ID required' }, 400);
+  }
+
+  try {
+    // Calculate progress based on completed responses
+    const session = await c.env.DB.prepare(`
+      SELECT current_phase, status, client_name FROM sessions WHERE id = ?
+    `).bind(session_id).first();
+
+    const completedCount = await c.env.DB.prepare(`
+      SELECT COUNT(*) as count FROM responses 
+      WHERE session_id = ? AND is_complete = 1
+    `).bind(session_id).first();
+
+    // Total questions across all 5 sections (approximate)
+    const totalQuestions = 21;
+    const progress = Math.min(100, Math.round((completedCount.count / totalQuestions) * 100));
+
+    // Update project
+    await c.env.DB.prepare(`
+      UPDATE projects 
+      SET progress_percentage = ?,
+          current_section = ?,
+          client_name = ?,
+          status = ?,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE session_id = ?
+    `).bind(progress, session.current_phase, session.client_name, session.status, session_id).run();
+
+    return c.json({ success: true, progress });
+  } catch (error) {
+    console.error('Error updating progress:', error);
+    return c.json({ error: 'Failed to update progress' }, 500);
+  }
+});
+
 // Create new session
 app.post('/api/session/create', async (c) => {
   const { consultant_name, consultant_email } = await c.req.json();

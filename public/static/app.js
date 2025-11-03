@@ -1,11 +1,13 @@
 // Application State
 let state = {
+  user: null, // Current logged in user
   sessionId: null,
   session: null,
   currentPhase: 1,
   phases: [],
   responses: {},
-  files: []
+  files: [],
+  projects: [] // User's projects (PM) or all projects (Admin)
 };
 
 // Initialize application
@@ -15,26 +17,369 @@ document.addEventListener('DOMContentLoaded', async () => {
     const phasesResponse = await axios.get('/api/phases');
     state.phases = phasesResponse.data.phases;
 
-    // Check if we have a session in localStorage
-    const savedSessionId = localStorage.getItem('case_study_session_id');
+    // Check if user is logged in
+    const savedUser = localStorage.getItem('case_study_user');
     
-    if (savedSessionId) {
-      // Try to load existing session
-      try {
-        await loadSession(savedSessionId);
-      } catch (error) {
-        // Session not found, show welcome screen
-        localStorage.removeItem('case_study_session_id');
-        showWelcomeScreen();
+    if (savedUser) {
+      state.user = JSON.parse(savedUser);
+      // Show dashboard based on role
+      if (state.user.role === 'admin') {
+        showAdminDashboard();
+      } else {
+        showPMDashboard();
       }
     } else {
-      showWelcomeScreen();
+      // Show login screen
+      showLoginScreen();
     }
+    
+    // OLD welcome screen code removed - now using login + dashboard flow
+    */
   } catch (error) {
     console.error('Initialization error:', error);
     showError('Failed to initialize application');
   }
 });
+
+// ========================================
+// LOGIN AND AUTHENTICATION
+// ========================================
+
+// Show login screen
+function showLoginScreen() {
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <div class="max-w-md mx-auto bg-white rounded-lg shadow-lg p-8 fade-in border-t-4" style="border-color: #6FB43F;">
+      <div class="text-center mb-6">
+        <img src="/static/images/logo-green.png" alt="Renoir Consulting" class="h-16 mx-auto mb-4">
+        <h1 class="text-3xl font-bold mb-2" style="color: #6FB43F;">
+          Case Study Interviewer
+        </h1>
+        <p class="text-gray-600">Project Manager & Marketing Manager Login</p>
+      </div>
+
+      <!-- Login Form -->
+      <div id="login-form">
+        <div class="mb-4">
+          <label class="block text-gray-700 text-sm font-bold mb-2">Email</label>
+          <input 
+            type="email" 
+            id="login-email" 
+            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+            placeholder="your.email@renoirgroup.com"
+          >
+        </div>
+        
+        <div class="mb-6">
+          <label class="block text-gray-700 text-sm font-bold mb-2">Password</label>
+          <input 
+            type="password" 
+            id="login-password" 
+            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+            placeholder="Enter your password"
+            onkeypress="if(event.key === 'Enter') handleLogin()"
+          >
+        </div>
+
+        <div id="login-error" class="mb-4"></div>
+
+        <button 
+          onclick="handleLogin()" 
+          class="w-full text-white font-bold py-3 px-6 rounded-lg transition duration-200"
+          style="background-color: #6FB43F;"
+          onmouseover="this.style.backgroundColor='#5da034'"
+          onmouseout="this.style.backgroundColor='#6FB43F'"
+        >
+          <i class="fas fa-sign-in-alt mr-2"></i>
+          Login
+        </button>
+      </div>
+
+      <div class="mt-6 text-center">
+        <p class="text-sm text-gray-600 mb-2">Don't have an account?</p>
+        <button 
+          onclick="showRegisterForm()" 
+          class="text-sm font-semibold hover:underline"
+          style="color: #6FB43F;"
+        >
+          Register as Project Manager
+        </button>
+      </div>
+
+      <div class="mt-6 pt-6 border-t border-gray-200">
+        <p class="text-xs text-gray-500 text-center">
+          <i class="fas fa-info-circle mr-1"></i>
+          Marketing Managers: Use your admin credentials
+        </p>
+      </div>
+    </div>
+  `;
+}
+
+// Show registration form
+function showRegisterForm() {
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <div class="max-w-md mx-auto bg-white rounded-lg shadow-lg p-8 fade-in border-t-4" style="border-color: #6FB43F;">
+      <div class="text-center mb-6">
+        <img src="/static/images/logo-green.png" alt="Renoir Consulting" class="h-16 mx-auto mb-4">
+        <h1 class="text-3xl font-bold mb-2" style="color: #6FB43F;">
+          Register Account
+        </h1>
+        <p class="text-gray-600">Project Manager Registration</p>
+      </div>
+
+      <div class="mb-4">
+        <label class="block text-gray-700 text-sm font-bold mb-2">Full Name</label>
+        <input 
+          type="text" 
+          id="register-name" 
+          class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+          placeholder="John Smith"
+        >
+      </div>
+
+      <div class="mb-4">
+        <label class="block text-gray-700 text-sm font-bold mb-2">Email</label>
+        <input 
+          type="email" 
+          id="register-email" 
+          class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+          placeholder="john.smith@renoirgroup.com"
+        >
+      </div>
+      
+      <div class="mb-6">
+        <label class="block text-gray-700 text-sm font-bold mb-2">Password</label>
+        <input 
+          type="password" 
+          id="register-password" 
+          class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+          placeholder="Create a password"
+        >
+      </div>
+
+      <div id="register-error" class="mb-4"></div>
+
+      <button 
+        onclick="handleRegister()" 
+        class="w-full text-white font-bold py-3 px-6 rounded-lg transition duration-200 mb-3"
+        style="background-color: #6FB43F;"
+        onmouseover="this.style.backgroundColor='#5da034'"
+        onmouseout="this.style.backgroundColor='#6FB43F'"
+      >
+        <i class="fas fa-user-plus mr-2"></i>
+        Register
+      </button>
+
+      <button 
+        onclick="showLoginScreen()" 
+        class="w-full bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-3 px-6 rounded-lg transition duration-200"
+      >
+        <i class="fas fa-arrow-left mr-2"></i>
+        Back to Login
+      </button>
+    </div>
+  `;
+}
+
+// Handle login
+async function handleLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errorDiv = document.getElementById('login-error');
+
+  if (!email || !password) {
+    errorDiv.innerHTML = '<p class="text-red-600 text-sm"><i class="fas fa-exclamation-circle mr-1"></i>Please enter email and password</p>';
+    return;
+  }
+
+  try {
+    errorDiv.innerHTML = '<p class="text-blue-600 text-sm"><i class="fas fa-spinner fa-spin mr-1"></i>Logging in...</p>';
+    
+    const response = await axios.post('/api/auth/login', {
+      email: email,
+      password: password
+    });
+
+    if (response.data.success) {
+      state.user = response.data.user;
+      localStorage.setItem('case_study_user', JSON.stringify(state.user));
+      
+      // Show appropriate dashboard
+      if (state.user.role === 'admin') {
+        showAdminDashboard();
+      } else {
+        showPMDashboard();
+      }
+    }
+  } catch (error) {
+    console.error('Login error:', error);
+    errorDiv.innerHTML = '<p class="text-red-600 text-sm"><i class="fas fa-exclamation-circle mr-1"></i>Invalid email or password</p>';
+  }
+}
+
+// Handle registration
+async function handleRegister() {
+  const name = document.getElementById('register-name').value.trim();
+  const email = document.getElementById('register-email').value.trim();
+  const password = document.getElementById('register-password').value;
+  const errorDiv = document.getElementById('register-error');
+
+  if (!name || !email || !password) {
+    errorDiv.innerHTML = '<p class="text-red-600 text-sm"><i class="fas fa-exclamation-circle mr-1"></i>Please fill in all fields</p>';
+    return;
+  }
+
+  if (password.length < 6) {
+    errorDiv.innerHTML = '<p class="text-red-600 text-sm"><i class="fas fa-exclamation-circle mr-1"></i>Password must be at least 6 characters</p>';
+    return;
+  }
+
+  try {
+    errorDiv.innerHTML = '<p class="text-blue-600 text-sm"><i class="fas fa-spinner fa-spin mr-1"></i>Creating account...</p>';
+    
+    const response = await axios.post('/api/auth/register', {
+      name: name,
+      email: email,
+      password: password
+    });
+
+    if (response.data.success) {
+      state.user = response.data.user;
+      localStorage.setItem('case_study_user', JSON.stringify(state.user));
+      showPMDashboard();
+    }
+  } catch (error) {
+    console.error('Registration error:', error);
+    errorDiv.innerHTML = '<p class="text-red-600 text-sm"><i class="fas fa-exclamation-circle mr-1"></i>' + (error.response?.data?.error || 'Registration failed') + '</p>';
+  }
+}
+
+// Logout
+function logout() {
+  state.user = null;
+  state.projects = [];
+  localStorage.removeItem('case_study_user');
+  localStorage.removeItem('case_study_session_id');
+  showLoginScreen();
+}
+
+// ========================================
+// PM DASHBOARD
+// ========================================
+
+// Show PM dashboard
+async function showPMDashboard() {
+  try {
+    showLoading('Loading your projects...');
+    
+    // Load PM's projects
+    const response = await axios.get(`/api/projects/user/${state.user.id}`);
+    state.projects = response.data.projects || [];
+
+    const app = document.getElementById('app');
+    app.innerHTML = `
+      <div class="fade-in">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6 border-t-4" style="border-color: #6FB43F;">
+          <div class="flex justify-between items-center">
+            <div>
+              <h1 class="text-3xl font-bold mb-2" style="color: #6FB43F;">
+                <i class="fas fa-briefcase mr-2"></i>
+                My Case Studies
+              </h1>
+              <p class="text-gray-600">Welcome back, ${state.user.name}</p>
+            </div>
+            <button onclick="logout()" class="text-red-600 hover:text-red-800 font-bold">
+              <i class="fas fa-sign-out-alt mr-1"></i> Logout
+            </button>
+          </div>
+        </div>
+
+        <!-- New Project Button -->
+        <div class="mb-6">
+          <button 
+            onclick="showNewProjectModal()" 
+            class="text-white font-bold py-3 px-6 rounded-lg transition duration-200 shadow-lg"
+            style="background-color: #6FB43F;"
+            onmouseover="this.style.backgroundColor='#5da034'"
+            onmouseout="this.style.backgroundColor='#6FB43F'"
+          >
+            <i class="fas fa-plus mr-2"></i>
+            New Case Study Project
+          </button>
+        </div>
+
+        <!-- Projects List -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+          <h2 class="text-xl font-bold mb-4 text-gray-800">
+            <i class="fas fa-folder-open mr-2"></i>
+            Your Projects
+          </h2>
+          
+          ${state.projects.length === 0 ? `
+            <div class="text-center py-12 text-gray-500">
+              <i class="fas fa-folder-open text-6xl mb-4 opacity-20"></i>
+              <p class="text-lg mb-2">No projects yet</p>
+              <p class="text-sm">Click "New Case Study Project" to get started</p>
+            </div>
+          ` : `
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Project Name</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Client</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Progress</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Status</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Last Updated</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                  ${state.projects.map(project => `
+                    <tr class="hover:bg-gray-50">
+                      <td class="px-4 py-4 text-sm font-medium text-gray-900">${project.project_name}</td>
+                      <td class="px-4 py-4 text-sm text-gray-600">${project.client_name || 'Not specified'}</td>
+                      <td class="px-4 py-4 text-sm">
+                        <div class="flex items-center">
+                          <div class="w-24 bg-gray-200 rounded-full h-2 mr-2">
+                            <div class="bg-green-600 h-2 rounded-full" style="width: ${project.progress_percentage}%"></div>
+                          </div>
+                          <span class="text-gray-600">${project.progress_percentage}%</span>
+                        </div>
+                      </td>
+                      <td class="px-4 py-4 text-sm">
+                        ${getStatusBadge(project.status)}
+                      </td>
+                      <td class="px-4 py-4 text-sm text-gray-600">${formatDate(project.updated_at)}</td>
+                      <td class="px-4 py-4 text-sm">
+                        <button 
+                          onclick="resumeProject('${project.session_id}')"
+                          class="text-white font-bold py-2 px-4 rounded transition duration-200"
+                          style="background-color: #6FB43F;"
+                          onmouseover="this.style.backgroundColor='#5da034'"
+                          onmouseout="this.style.backgroundColor='#6FB43F'"
+                        >
+                          <i class="fas fa-edit mr-1"></i>
+                          ${project.status === 'submitted' ? 'View' : 'Resume'}
+                        </button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Error loading PM dashboard:', error);
+    showError('Failed to load projects');
+  }
+}
 
 // Show welcome screen
 function showWelcomeScreen() {
@@ -205,6 +550,280 @@ function getQuestionsForPhase(phaseData) {
   questions.splice(matStructureIndex + 1, 0, ...matQuestions);
   
   return questions;
+}
+
+// ========================================
+// ADMIN DASHBOARD
+// ========================================
+
+// Show admin dashboard
+async function showAdminDashboard() {
+  try {
+    showLoading('Loading all projects...');
+    
+    // Load all projects
+    const response = await axios.get('/api/projects/all');
+    state.projects = response.data.projects || [];
+
+    const app = document.getElementById('app');
+    app.innerHTML = `
+      <div class="fade-in">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6 border-t-4" style="border-color: #6FB43F;">
+          <div class="flex justify-between items-center">
+            <div>
+              <h1 class="text-3xl font-bold mb-2" style="color: #6FB43F;">
+                <i class="fas fa-chart-line mr-2"></i>
+                Marketing Manager Dashboard
+              </h1>
+              <p class="text-gray-600">All Case Studies Overview</p>
+            </div>
+            <button onclick="logout()" class="text-red-600 hover:text-red-800 font-bold">
+              <i class="fas fa-sign-out-alt mr-1"></i> Logout
+            </button>
+          </div>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div class="bg-white rounded-lg shadow p-6">
+            <div class="text-gray-600 text-sm mb-1">Total Projects</div>
+            <div class="text-3xl font-bold" style="color: #6FB43F;">${state.projects.length}</div>
+          </div>
+          <div class="bg-white rounded-lg shadow p-6">
+            <div class="text-gray-600 text-sm mb-1">In Progress</div>
+            <div class="text-3xl font-bold text-blue-600">${state.projects.filter(p => p.status === 'in_progress').length}</div>
+          </div>
+          <div class="bg-white rounded-lg shadow p-6">
+            <div class="text-gray-600 text-sm mb-1">Draft Ready</div>
+            <div class="text-3xl font-bold text-yellow-600">${state.projects.filter(p => p.status === 'draft_ready').length}</div>
+          </div>
+          <div class="bg-white rounded-lg shadow p-6">
+            <div class="text-gray-600 text-sm mb-1">Submitted</div>
+            <div class="text-3xl font-bold text-green-600">${state.projects.filter(p => p.status === 'submitted').length}</div>
+          </div>
+        </div>
+
+        <!-- Projects List -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+          <h2 class="text-xl font-bold mb-4 text-gray-800">
+            <i class="fas fa-list mr-2"></i>
+            All Case Studies
+          </h2>
+          
+          ${state.projects.length === 0 ? `
+            <div class="text-center py-12 text-gray-500">
+              <i class="fas fa-folder-open text-6xl mb-4 opacity-20"></i>
+              <p class="text-lg">No projects yet</p>
+            </div>
+          ` : `
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">PM Name</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Project Name</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Client</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Progress</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Section</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Status</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Updated</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                  ${state.projects.map(project => `
+                    <tr class="hover:bg-gray-50">
+                      <td class="px-4 py-4 text-sm text-gray-900">${project.pm_name || 'N/A'}</td>
+                      <td class="px-4 py-4 text-sm font-medium text-gray-900">${project.project_name}</td>
+                      <td class="px-4 py-4 text-sm text-gray-600">${project.client_name || 'Not specified'}</td>
+                      <td class="px-4 py-4 text-sm">
+                        <div class="flex items-center">
+                          <div class="w-20 bg-gray-200 rounded-full h-2 mr-2">
+                            <div class="bg-green-600 h-2 rounded-full" style="width: ${project.progress_percentage}%"></div>
+                          </div>
+                          <span class="text-xs text-gray-600">${project.progress_percentage}%</span>
+                        </div>
+                      </td>
+                      <td class="px-4 py-4 text-sm text-gray-600">Section ${project.current_section || 1}</td>
+                      <td class="px-4 py-4 text-sm">
+                        ${getStatusBadge(project.status)}
+                      </td>
+                      <td class="px-4 py-4 text-sm text-gray-600">${formatDate(project.updated_at)}</td>
+                      <td class="px-4 py-4 text-sm">
+                        <button 
+                          onclick="viewProject('${project.session_id}')"
+                          class="text-blue-600 hover:text-blue-800 font-bold"
+                        >
+                          <i class="fas fa-eye mr-1"></i>
+                          View
+                        </button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Error loading admin dashboard:', error);
+    showError('Failed to load projects');
+  }
+}
+
+// ========================================
+// PROJECT MANAGEMENT
+// ========================================
+
+// Show new project modal
+function showNewProjectModal() {
+  const app = document.getElementById('app');
+  app.innerHTML += `
+    <div id="modal-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onclick="if(event.target.id === 'modal-overlay') closeModal()">
+      <div class="bg-white rounded-lg shadow-xl p-8 max-w-md w-full mx-4" onclick="event.stopPropagation()">
+        <h2 class="text-2xl font-bold mb-4" style="color: #6FB43F;">
+          <i class="fas fa-plus-circle mr-2"></i>
+          New Case Study Project
+        </h2>
+        
+        <div class="mb-4">
+          <label class="block text-gray-700 text-sm font-bold mb-2">Project Name</label>
+          <input 
+            type="text" 
+            id="new-project-name" 
+            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+            placeholder="e.g., Shell UK SOV Project 2024"
+          >
+        </div>
+
+        <div class="mb-4">
+          <label class="block text-gray-700 text-sm font-bold mb-2">Your Name (Consultant)</label>
+          <input 
+            type="text" 
+            id="new-consultant-name" 
+            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+            value="${state.user.name}"
+          >
+        </div>
+
+        <div class="mb-6">
+          <label class="block text-gray-700 text-sm font-bold mb-2">Your Email</label>
+          <input 
+            type="email" 
+            id="new-consultant-email" 
+            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+            value="${state.user.email}"
+          >
+        </div>
+
+        <div id="modal-error" class="mb-4"></div>
+
+        <div class="flex gap-3">
+          <button 
+            onclick="createNewProject()" 
+            class="flex-1 text-white font-bold py-3 px-6 rounded-lg transition duration-200"
+            style="background-color: #6FB43F;"
+            onmouseover="this.style.backgroundColor='#5da034'"
+            onmouseout="this.style.backgroundColor='#6FB43F'"
+          >
+            <i class="fas fa-check mr-2"></i>
+            Create Project
+          </button>
+          <button 
+            onclick="closeModal()" 
+            class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-3 px-6 rounded-lg transition duration-200"
+          >
+            <i class="fas fa-times mr-2"></i>
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// Close modal
+function closeModal() {
+  const modal = document.getElementById('modal-overlay');
+  if (modal) modal.remove();
+}
+
+// Create new project
+async function createNewProject() {
+  const projectName = document.getElementById('new-project-name').value.trim();
+  const consultantName = document.getElementById('new-consultant-name').value.trim();
+  const consultantEmail = document.getElementById('new-consultant-email').value.trim();
+  const errorDiv = document.getElementById('modal-error');
+
+  if (!projectName || !consultantName || !consultantEmail) {
+    errorDiv.innerHTML = '<p class="text-red-600 text-sm"><i class="fas fa-exclamation-circle mr-1"></i>Please fill in all fields</p>';
+    return;
+  }
+
+  try {
+    errorDiv.innerHTML = '<p class="text-blue-600 text-sm"><i class="fas fa-spinner fa-spin mr-1"></i>Creating project...</p>';
+    
+    const response = await axios.post('/api/projects/create', {
+      user_id: state.user.id,
+      project_name: projectName,
+      consultant_name: consultantName,
+      consultant_email: consultantEmail
+    });
+
+    if (response.data.success) {
+      closeModal();
+      // Load the new project
+      await loadSession(response.data.session_id);
+    }
+  } catch (error) {
+    console.error('Error creating project:', error);
+    errorDiv.innerHTML = '<p class="text-red-600 text-sm"><i class="fas fa-exclamation-circle mr-1"></i>Failed to create project</p>';
+  }
+}
+
+// Resume project
+async function resumeProject(sessionId) {
+  try {
+    await loadSession(sessionId);
+  } catch (error) {
+    console.error('Error resuming project:', error);
+    showError('Failed to load project');
+  }
+}
+
+// View project (admin, read-only)
+async function viewProject(sessionId) {
+  try {
+    await loadSession(sessionId);
+    // TODO: Add read-only mode for admin
+  } catch (error) {
+    console.error('Error viewing project:', error);
+    showError('Failed to load project');
+  }
+}
+
+// ========================================
+// HELPER FUNCTIONS
+// ========================================
+
+// Get status badge HTML
+function getStatusBadge(status) {
+  const badges = {
+    'in_progress': '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">In Progress</span>',
+    'draft_ready': '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">Draft Ready</span>',
+    'submitted': '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Submitted</span>'
+  };
+  return badges[status] || '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">Unknown</span>';
+}
+
+// Format date
+function formatDate(dateString) {
+  if (!dateString) return 'N/A';
+  const date = new Date(dateString);
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 // Show interview screen
