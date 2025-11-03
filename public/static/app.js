@@ -540,7 +540,7 @@ function getQuestionsForPhase(phaseData) {
       validationRules: {
         minLength: 50,
         aiValidation: true,
-        aiValidationPrompt: `Look for Problem → Solution → Result for MAT ${i}. Accept brief answers that cover the basics.`
+        aiValidationPrompt: `Does the PM mention problem, solution/tool, and result for MAT ${i}? Accept ANY answer covering these topics. Ignore spelling, grammar, bullet points, numbering, or formatting completely. Focus ONLY on substance.`
       }
     });
   }
@@ -1356,6 +1356,15 @@ function handleMatCountChange() {
   if (matCountInput) {
     const count = parseInt(matCountInput.value);
     if (count >= 2 && count <= 10) {
+      // Save current field values before refreshing
+      saveCurrentFieldValues();
+      
+      // Update state.responses with the new MAT count
+      if (!state.responses['mat_count']) {
+        state.responses['mat_count'] = {};
+      }
+      state.responses['mat_count'].answer = count.toString();
+      
       // Refresh the interview screen to show MAT questions
       setTimeout(() => showInterviewScreen(), 100);
     }

@@ -102,9 +102,8 @@ export const phases: Phase[] = [
         type: "textarea",
         required: true,
         validationRules: {
-          minLength: 50,
-          aiValidation: true,
-          aiValidationPrompt: "Accept any reasonable description of the initial problem or concern. Focus on whether the answer explains what got Renoir engaged."
+          minLength: 20,
+          aiValidation: false
         }
       },
       {
@@ -116,7 +115,7 @@ export const phases: Phase[] = [
         validationRules: {
           minLength: 100,
           aiValidation: true,
-          aiValidationPrompt: "Look for findings and gaps identified. Accept descriptive answers even without exact numbers. If consultant explains 'straight to work' scenario, accept commitments and timeframes."
+          aiValidationPrompt: "Does the PM describe findings or gaps? Accept ANY answer that mentions what was found or committed to. Ignore spelling, grammar, bullet points, or formatting. Focus ONLY on substance."
         }
       },
       {
@@ -129,7 +128,7 @@ export const phases: Phase[] = [
           minLength: 30,
           requiresFinancialData: true,
           aiValidation: true,
-          aiValidationPrompt: "Look for financial business case information. Accept ROI ratios, savings figures, or payback periods. If consultant doesn't have exact numbers, accept descriptive financial impact."
+          aiValidationPrompt: "Does the PM mention ROI, savings, or financial impact? Accept ANY mention of financial outcomes. Ignore spelling, grammar, or formatting. Focus ONLY on whether money/ROI is mentioned."
         }
       }
     ]
@@ -148,7 +147,7 @@ export const phases: Phase[] = [
         validationRules: {
           minLength: 50,
           aiValidation: true,
-          aiValidationPrompt: "Accept any genuine description of resistance and solutions. Focus on whether answer addresses both resistance and buy-in approach."
+          aiValidationPrompt: "Does the PM mention resistance and solutions? Accept ANY answer that covers these topics. Ignore spelling, grammar, bullet points, numbering, or formatting completely. Focus ONLY on substance."
         }
       },
       {
@@ -171,8 +170,7 @@ export const phases: Phase[] = [
         required: true,
         validationRules: {
           minLength: 30,
-          aiValidation: true,
-          aiValidationPrompt: "Accept any reasonable list of MATs or workstreams. Look for 2-10 different areas. Don't require perfect formatting."
+          aiValidation: false
         }
       },
       {
@@ -184,7 +182,7 @@ export const phases: Phase[] = [
         validationRules: {
           minLength: 30,
           aiValidation: true,
-          aiValidationPrompt: "Accept any description of systems or process changes. Can be IT systems or simple physical tools. Focus on whether something enabling is described."
+          aiValidationPrompt: "Does the PM describe any system or process change? Accept ANY mention of tools, systems, dashboards, boards, processes, etc. Ignore spelling, grammar, bullet points, or formatting. Focus ONLY on substance."
         }
       },
       {
@@ -196,7 +194,7 @@ export const phases: Phase[] = [
         validationRules: {
           minLength: 30,
           aiValidation: true,
-          aiValidationPrompt: "Look for specific routines or habits that sustained change. Accept descriptions of meetings, reviews, accountability systems, etc."
+          aiValidationPrompt: "Does the PM mention management routines or behaviors? Accept ANY mention of meetings, reviews, boards, routines, etc. Ignore spelling, grammar, bullet points, or formatting completely. Focus ONLY on substance."
         }
       }
     ]
