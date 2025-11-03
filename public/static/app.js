@@ -165,6 +165,48 @@ async function loadSession(sessionId) {
   }
 }
 
+// Get questions for a phase with dynamic MAT injection for Section 3
+function getQuestionsForPhase(phaseData) {
+  // If not Section 3, return questions as-is
+  if (phaseData.id !== 3) {
+    return phaseData.questions;
+  }
+  
+  // For Section 3, check if we have a MAT count
+  const matCountResponse = state.responses['mat_count'];
+  const matCount = matCountResponse?.answer ? parseInt(matCountResponse.answer) : 0;
+  
+  // Find the position to inject MAT questions (after mat_structure)
+  const questions = [...phaseData.questions];
+  const matStructureIndex = questions.findIndex(q => q.id === 'mat_structure');
+  
+  if (matStructureIndex === -1 || matCount === 0) {
+    return questions;
+  }
+  
+  // Generate dynamic MAT questions
+  const matQuestions = [];
+  for (let i = 1; i <= matCount; i++) {
+    matQuestions.push({
+      id: `mat_${i}_solution`,
+      text: `MAT ${i}: What was their specific problem? What methodology/tool did you implement? And what was the key KPI/result?`,
+      placeholder: `e.g., Problem: Poor production scheduling causing 25% downtime. Tool: Visual scheduling board + daily MAT meetings. Result: Downtime reduced to 8% (17% improvement)...`,
+      type: 'textarea',
+      required: i <= 2, // First 2 MATs are required, rest optional
+      validationRules: {
+        minLength: 50,
+        aiValidation: true,
+        aiValidationPrompt: `Look for Problem → Solution → Result for MAT ${i}. Accept brief answers that cover the basics.`
+      }
+    });
+  }
+  
+  // Insert MAT questions after mat_structure
+  questions.splice(matStructureIndex + 1, 0, ...matQuestions);
+  
+  return questions;
+}
+
 // Show interview screen
 function showInterviewScreen() {
   const app = document.getElementById('app');
@@ -190,8 +232,11 @@ function showInterviewScreen() {
 
   const currentPhaseData = state.phases[state.currentPhase - 1];
   
+  // Get questions for current phase (with dynamic MAT injection for Section 3)
+  let questionsList = getQuestionsForPhase(currentPhaseData);
+  
   let questionsHtml = '';
-  currentPhaseData.questions.forEach((question, index) => {
+  questionsList.forEach((question, index) => {
     const response = state.responses[question.id];
     const isComplete = response?.is_complete;
     const cardClass = isComplete ? 'question-complete' : 'question-incomplete';
@@ -269,37 +314,64 @@ function showInterviewScreen() {
 // Render text question
 function renderTextQuestion(question, index, response) {
   const answer = response?.answer || '';
-  const inputType = question.type === 'textarea' ? 'textarea' : 'input';
   const inputClass = 'w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent';
+  
+  // Replace [Client Name] with actual client name
+  const clientName = state.session.client_name || state.responses['client_legal_name']?.answer || '[Client Name]';
+  const questionText = question.text.replace(/\[Client Name\]/g, clientName);
+  const placeholderText = question.placeholder ? question.placeholder.replace(/\[Client Name\]/g, clientName) : '';
+  
+  // Determine input type
+  let inputHtml = '';
+  if (question.type === 'textarea') {
+    inputHtml = `
+      <textarea 
+        id="${question.id}"
+        rows="6"
+        class="${inputClass}"
+        placeholder="Type your answer here..."
+      >${answer}</textarea>
+    `;
+  } else if (question.type === 'number') {
+    const min = question.validationRules?.minValue || 1;
+    const max = question.validationRules?.maxValue || 100;
+    inputHtml = `
+      <input 
+        type="number"
+        id="${question.id}"
+        class="${inputClass}"
+        min="${min}"
+        max="${max}"
+        placeholder="Enter a number"
+        value="${answer}"
+        onchange="handleMatCountChange()"
+      >
+    `;
+  } else {
+    inputHtml = `
+      <input 
+        type="text"
+        id="${question.id}"
+        class="${inputClass}"
+        placeholder="Type your answer here..."
+        value="${answer}"
+      >
+    `;
+  }
   
   return `
     <div class="question-card ${response?.is_complete ? 'question-complete' : 'question-incomplete'}">
       <div class="flex justify-between items-start mb-3">
         <h3 class="text-lg font-semibold text-gray-800 flex-1">
-          ${index + 1}. ${question.text}
+          ${index + 1}. ${questionText}
           ${question.required ? '<span class="text-red-500 ml-1">*</span>' : ''}
         </h3>
         ${response?.is_complete ? '<i class="fas fa-check-circle text-green-500 text-xl"></i>' : ''}
       </div>
       
-      ${question.placeholder ? `<p class="text-sm text-gray-500 mb-3 italic">${question.placeholder}</p>` : ''}
+      ${placeholderText ? `<p class="text-sm text-gray-500 mb-3 italic">${placeholderText}</p>` : ''}
       
-      ${inputType === 'textarea' ? `
-        <textarea 
-          id="${question.id}"
-          rows="6"
-          class="${inputClass}"
-          placeholder="Type your answer here..."
-        >${answer}</textarea>
-      ` : `
-        <input 
-          type="text"
-          id="${question.id}"
-          class="${inputClass}"
-          placeholder="Type your answer here..."
-          value="${answer}"
-        >
-      `}
+      ${inputHtml}
       
       <div id="validation-${question.id}" class="mt-3"></div>
       
@@ -636,9 +708,33 @@ function previousPhase() {
 
 // Next phase
 function nextPhase() {
-  if (state.currentPhase < 7) {
+  if (state.currentPhase < 5) {
     navigateToPhase(state.currentPhase + 1);
   }
+}
+
+// Handle MAT count change - refresh view to show dynamic MAT questions
+function handleMatCountChange() {
+  const matCountInput = document.getElementById('mat_count');
+  if (matCountInput) {
+    const count = parseInt(matCountInput.value);
+    if (count >= 2 && count <= 10) {
+      // Refresh the interview screen to show MAT questions
+      setTimeout(() => showInterviewScreen(), 100);
+    }
+  }
+}
+
+// Save and Exit
+function saveAndExit() {
+  // Save session ID to localStorage (it's already saved)
+  if (state.sessionId) {
+    localStorage.setItem('case_study_session_id', state.sessionId);
+    alert('Your progress has been saved! You can return to this case study anytime by using the same browser.');
+  }
+  
+  // Return to welcome screen
+  showWelcomeScreen();
 }
 
 // Generate draft
