@@ -24,8 +24,9 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 
 ## URLs
 
+- **Production**: https://renoir-casestudy-system.pages.dev/
 - **Development**: https://3000-is3x1akuhowq2gjdmerbl-dfc00ec5.sandbox.novita.ai
-- **Production**: (To be deployed)
+- **Latest Deployment**: https://ac107c46.renoir-casestudy-system.pages.dev
 - **GitHub**: https://github.com/RenoirGroup/ChatbotSystem
 
 ## Data Architecture
@@ -448,10 +449,13 @@ For detailed testing guide, see `TESTING_DRAFT_GENERATION.md`
 ## Deployment Status
 
 - **Platform**: Cloudflare Pages
-- **Status**: ✅ Active (Development)
-- **Database**: D1 (Local SQLite for development)
-- **Storage**: R2 (Local for development)
-- **Last Updated**: 2025-11-03
+- **Status**: ✅ Live in Production
+- **Production URL**: https://renoir-casestudy-system.pages.dev/
+- **Database**: D1 Production Database (casestudy-production)
+- **Tables**: 9 tables (users, projects, sessions, responses, drafts, uploaded_files, etc.)
+- **Environment Variables**: ✅ OPENAI_API_KEY, RESEND_API_KEY, MARKETING_EMAIL configured
+- **Default Admin**: keith.symondson@renoirgroup.com (Password: admin123)
+- **Last Deployed**: 2025-11-03
 
 ## Default Admin Account
 
