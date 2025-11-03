@@ -842,7 +842,7 @@ function showInterviewScreen() {
         class="phase-badge ${badgeClass}"
       >
         ${isComplete ? '<i class="fas fa-check mr-1"></i>' : ''}
-        Phase ${phase.id}
+        Section ${phase.id}
       </button>
     `;
   });
@@ -904,7 +904,7 @@ function showInterviewScreen() {
           class="bg-gray-300 hover:bg-gray-400 disabled:bg-gray-200 disabled:cursor-not-allowed text-gray-800 font-bold py-3 px-6 rounded-lg transition duration-200"
         >
           <i class="fas fa-arrow-left mr-2"></i>
-          Previous Phase
+          Previous Section
         </button>
         
         ${state.currentPhase < 7 ? `
@@ -912,7 +912,7 @@ function showInterviewScreen() {
             onclick="nextPhase()" 
             class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition duration-200"
           >
-            Next Phase
+            Next Section
             <i class="fas fa-arrow-right ml-2"></i>
           </button>
         ` : `
@@ -1307,8 +1307,27 @@ async function uploadFile(questionId, phase) {
   }
 }
 
+// Save current field values to state before navigation
+function saveCurrentFieldValues() {
+  // Get all input fields and textareas
+  const inputs = document.querySelectorAll('input[type="text"], input[type="number"], textarea');
+  inputs.forEach(input => {
+    const questionId = input.id;
+    if (questionId && input.value.trim()) {
+      // Update state.responses with current field value
+      if (!state.responses[questionId]) {
+        state.responses[questionId] = {};
+      }
+      state.responses[questionId].answer = input.value.trim();
+    }
+  });
+}
+
 // Navigate to phase
 async function navigateToPhase(phaseNumber) {
+  // Save any unsaved field values before navigating
+  saveCurrentFieldValues();
+  
   state.currentPhase = phaseNumber;
   await axios.post('/api/session/update-phase', {
     session_id: state.sessionId,

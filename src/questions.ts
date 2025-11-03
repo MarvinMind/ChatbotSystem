@@ -49,7 +49,7 @@ export const phases: Phase[] = [
         validationRules: {
           minLength: 100,
           aiValidation: true,
-          aiValidationPrompt: "Accept any reasonable description of the client company. Focus on whether real information is provided, not grammar."
+          aiValidationPrompt: "Does the consultant provide substantive information about the client company? Accept answers with real details even if brief. Ignore spelling, grammar, and formatting. Focus ONLY on substance."
         }
       },
       {
@@ -61,7 +61,7 @@ export const phases: Phase[] = [
         validationRules: {
           minLength: 100,
           aiValidation: true,
-          aiValidationPrompt: "Accept any genuine attempt to explain the organizational context and why Renoir was chosen. The consultant may not know all details - that's okay. Focus on substance over specifics."
+          aiValidationPrompt: "Does the consultant explain why the client engaged Renoir? Accept any reasonable explanation of the organizational situation. Ignore spelling, grammar, and formatting. Focus ONLY on whether they answered the question."
         }
       },
       {
@@ -73,8 +73,7 @@ export const phases: Phase[] = [
         validationRules: {
           minLength: 20,
           requiresNumbers: true,
-          aiValidation: true,
-          aiValidationPrompt: "Look for timeline information with durations. Accept answers that provide reasonable timeframes even if not exact."
+          aiValidation: false
         }
       },
       {
@@ -86,8 +85,7 @@ export const phases: Phase[] = [
         validationRules: {
           minLength: 20,
           requiresNumbers: true,
-          aiValidation: true,
-          aiValidationPrompt: "Look for team composition with numbers. Accept approximate or incomplete information if consultant doesn't remember exact details."
+          aiValidation: false
         }
       }
     ]
