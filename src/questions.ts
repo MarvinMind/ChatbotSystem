@@ -42,8 +42,8 @@ export const phases: Phase[] = [
       },
       {
         id: "client_context",
-        text: "Please provide background information about your client's industry, size, and business model.",
-        placeholder: "e.g., Fortune 500 pharmaceutical company, 15,000 employees globally, manufactures generic drugs across 3 continents. Revenue: $2B annually. Operates 12 manufacturing facilities...",
+        text: "I've tried to find some info on your client to save you some time, but please review and make any adjustments needed.",
+        placeholder: "The system will auto-populate with publicly available information about your client. Please review, edit, and add any missing details...",
         type: "textarea",
         required: true,
         validationRules: {

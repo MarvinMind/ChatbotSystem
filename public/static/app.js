@@ -1210,12 +1210,88 @@ async function saveAndCompleteSimple(questionId, phase, questionText, validation
       </div>
     `;
 
+    // If this is Q1 (client_legal_name), trigger auto-research for Q2
+    if (questionId === 'client_legal_name' && phase === 1) {
+      triggerClientResearch(answer);
+    }
+
     // Refresh the view to show completion
     setTimeout(() => showInterviewScreen(), 1000);
   } catch (error) {
     console.error('Error saving response:', error);
     validationDiv.innerHTML = '<p class="text-red-600"><i class="fas fa-exclamation-circle mr-2"></i>Failed to save. Please try again.</p>';
   }
+}
+
+// Trigger client research for Q2 after Q1 is completed
+async function triggerClientResearch(clientName) {
+  console.log('Triggering client research for:', clientName);
+  
+  // Wait a moment for the screen to refresh
+  setTimeout(async () => {
+    const clientContextTextarea = document.getElementById('client_context');
+    const validationDiv = document.getElementById('validation-client_context');
+    
+    if (!clientContextTextarea) {
+      console.log('client_context textarea not found yet');
+      return;
+    }
+    
+    // Show loading message
+    if (validationDiv) {
+      validationDiv.innerHTML = `
+        <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded animate-pulse">
+          <p class="text-blue-800 font-semibold">
+            <i class="fas fa-search mr-2"></i>
+            Researching "${clientName}" using AI... Please wait.
+          </p>
+        </div>
+      `;
+    }
+    
+    try {
+      // Call the research API
+      const response = await axios.post('/api/research/client', {
+        client_name: clientName
+      });
+      
+      if (response.data.success) {
+        // Pre-populate the textarea with AI-generated info
+        clientContextTextarea.value = response.data.client_info;
+        
+        // Show success message with disclaimer
+        if (validationDiv) {
+          validationDiv.innerHTML = `
+            <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded">
+              <p class="text-green-800 font-semibold mb-2">
+                <i class="fas fa-check-circle mr-2"></i>
+                Client information found and pre-populated!
+              </p>
+              <p class="text-sm text-gray-600 italic">
+                <i class="fas fa-info-circle mr-1"></i>
+                ${response.data.disclaimer}
+              </p>
+            </div>
+          `;
+        }
+      }
+    } catch (error) {
+      console.error('Error researching client:', error);
+      if (validationDiv) {
+        validationDiv.innerHTML = `
+          <div class="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded">
+            <p class="text-yellow-800 font-semibold">
+              <i class="fas fa-exclamation-triangle mr-2"></i>
+              Could not automatically find client information.
+            </p>
+            <p class="text-sm text-gray-600 mt-1">
+              Please manually enter the client background information.
+            </p>
+          </div>
+        `;
+      }
+    }
+  }, 1200); // Wait for screen refresh
 }
 
 // Validate and complete response
