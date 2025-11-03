@@ -128,7 +128,7 @@ export const phases: Phase[] = [
           minLength: 30,
           requiresFinancialData: true,
           aiValidation: true,
-          aiValidationPrompt: "Does the PM mention ROI, savings, or financial impact? Accept ANY mention of financial outcomes. Ignore spelling, grammar, or formatting. Focus ONLY on whether money/ROI is mentioned."
+          aiValidationPrompt: "Does the PM mention ANY financial information (ROI ratio like 3:1, project cost, savings amount)? Even brief mentions like '3:1 ROI, US$1m cost' are PERFECTLY ACCEPTABLE. Accept ALL formatting: bullet points, numbers, brief phrases, full sentences. Focus ONLY on whether financial info exists."
         }
       }
     ]
@@ -147,7 +147,7 @@ export const phases: Phase[] = [
         validationRules: {
           minLength: 50,
           aiValidation: true,
-          aiValidationPrompt: "Does the PM mention resistance and solutions? Accept ANY answer that covers these topics. Ignore spelling, grammar, bullet points, numbering, or formatting completely. Focus ONLY on substance."
+          aiValidationPrompt: "Does the PM describe resistance and solutions? Accept EVERYTHING: numbered lists (1. 2. 3.), bullet points (• ○ -), strategic frameworks, pillar structures. The answer about 'three pillars' with numbered list is EXCELLENT and should be accepted. Ignore ALL formatting. Focus ONLY on whether resistance and solutions are mentioned."
         }
       },
       {

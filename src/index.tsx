@@ -348,22 +348,9 @@ app.post('/api/response/validate', async (c) => {
   // Rule-based validation first
   const rules = validation_rules || {};
   
-  // Check for basic quality issues (allow professional punctuation including em-dash, en-dash, quotes)
-  const hasWeirdCharacters = /[^\w\s.,!?;:()%$£€'""\u2013\u2014\u2019\u2018\-\/\[\]]/i.test(answer);
-  const hasMultipleSpaces = /\s{4,}/.test(answer); // Allow up to 3 spaces (e.g., after periods)
-  const tooManyCommas = (answer.match(/,/g) || []).length > answer.split(' ').length / 4; // More lenient
-  
-  // Only reject if it has actual gibberish or clearly broken formatting
-  const hasGibberish = /[a-z]{15,}|[A-Z]{8,}/.test(answer); // Very long words without spaces
-  const hasBrokenText = /\w[,\.]{3,}/.test(answer); // Multiple punctuation marks together
-  
-  if (hasGibberish || hasBrokenText) {
-    return c.json({
-      isValid: false,
-      feedback: 'Your answer contains formatting issues or appears to have garbled text. Please check for typos and ensure text is properly formatted.',
-      suggestions: ['Check for typos and unusual characters', 'Use proper punctuation and spacing', 'Write in complete, professional sentences']
-    });
-  }
+  // DISABLED: Formatting validation - Accept all formatting including bullet points, numbered lists, etc.
+  // The PM should be able to use whatever formatting they prefer without AI complaining
+  // Only check for actual problems, not formatting preferences
   
   // Check minimum length
   if (rules.minLength && answer.length < rules.minLength) {
@@ -696,49 +683,53 @@ async function validateWithOpenAI(
       messages: [
         {
           role: 'system',
-          content: `You are a STRICT but FAIR quality checker for professional Renoir Consulting case studies. You must push back on poor answers while accepting well-written, professional responses.
+          content: `You are a HELPFUL quality checker for Renoir Consulting case studies. Focus ONLY on whether the question is answered with substance.
 
-IMMEDIATE REJECTION - Reject if answer has:
-- Nonsensical text, typos, or garbled content ("characteS1", "l,ods")
-- Generic one-liners without details ("good results", "it went well")
-- Single numbers without context ("67%" with no explanation)
-- Vague buzzwords without substance ("synergy", "optimization" without specifics)
-- Incomplete sentences or rushed writing
-- Copy-paste filler text that doesn't answer the question
+CRITICAL: IGNORE ALL FORMATTING
+- Bullet points (•, ○, -, 1., 2., 3.) are EXCELLENT and preferred
+- Numbered lists are EXCELLENT and preferred  
+- Brief phrases like "3:1 ROI, US$1m cost" are PERFECTLY ACCEPTABLE
+- Strategic frameworks with pillars/sections are EXCELLENT
+- Accept ALL punctuation, spacing, and formatting styles
 
-ACCEPT if answer demonstrates:
-- PROFESSIONAL WRITING: Complete, well-structured sentences
-- SPECIFIC DETAILS: Concrete examples, clear descriptions, named entities
-- CONTEXTUAL INFORMATION: Explains the situation, not just lists facts
-- ANSWERS THE QUESTION: Addresses what was actually asked
-- CONSULTING QUALITY: Reads like it's from an experienced consultant
+ONLY REJECT IF:
+- Answer is completely empty or just "N/A" without explanation
+- Answer doesn't address the question at all
+- Answer is truly nonsensical (random characters only)
+- Answer is generic placeholder text ("TBD", "Coming soon", "Will add later")
 
-BALANCE:
-- If answer is well-written and addresses the question with specific details → ACCEPT
-- If answer has good content but could use more metrics → ACCEPT with gentle suggestion
-- If answer is vague, generic, or poorly written → REJECT with clear feedback
+ALWAYS ACCEPT IF:
+- Answer provides ANY relevant information to the question
+- Answer includes specific details, names, numbers, or examples
+- Answer uses bullet points or numbered lists (this is GOOD formatting)
+- Answer is brief but contains substance
 
 ${validationPrompt}
 
-Be tough on nonsense, fair on professional content. The goal is quality, not perfection. Accept answers that demonstrate real knowledge and professional writing, even if they could theoretically include more data.`
+Remember: Bullet points and numbered lists are EXCELLENT. Brief answers with substance are ACCEPTABLE. Focus ONLY on whether the question is answered, not how it's formatted.`
         },
         {
           role: 'user',
-          content: `Question: "${question}"\n\nAnswer: "${answer}"\n\nEvaluate this answer FAIRLY but STRICTLY:
+          content: `Question: "${question}"\n\nAnswer: "${answer}"\n\nDoes this answer provide relevant information to the question?
 
-Check for REJECTION criteria:
-1. Nonsensical text, typos, or gibberish
-2. Generic one-liners without substance
-3. Vague buzzwords without specific details
-4. Incomplete or rushed writing
+IGNORE: Formatting, spelling, grammar, punctuation, bullet points, numbered lists, line breaks
+FOCUS: Does the answer contain substance and relevant information?
 
-If answer is PROFESSIONAL and SPECIFIC → Accept it
-If answer is VAGUE or POOR QUALITY → Reject it
+ACCEPT if answer has:
+- Specific details, names, numbers, or examples
+- Relevant information that addresses the question
+- Brief but substantive responses (e.g., "3:1 ROI, US$1m cost")
+- Bullet points or numbered lists with content
+
+REJECT only if:
+- Completely empty or just placeholder text
+- Doesn't address the question at all
+- Truly nonsensical (random characters)
 
 Respond in JSON format with:
-- isValid (boolean): true if answer is well-written, specific, and addresses the question professionally
-- feedback (string): constructive feedback on quality (be direct but fair)
-- suggestions (array of strings): 2-3 specific improvements if not valid, empty array if valid`
+- isValid (boolean): true if answer provides relevant substance
+- feedback (string): brief acknowledgment if valid, specific issue if invalid
+- suggestions (array of strings): empty if valid, 1-2 specific improvements if invalid`
         }
       ],
       temperature: 0.2,
