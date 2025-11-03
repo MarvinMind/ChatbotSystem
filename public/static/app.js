@@ -65,7 +65,7 @@ function showLoginScreen() {
             type="email" 
             id="login-email" 
             class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
-            placeholder="your.email@renoirgroup.com"
+            placeholder="your.email@example.com"
           >
         </div>
         
@@ -144,7 +144,7 @@ function showRegisterForm() {
           type="email" 
           id="register-email" 
           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
-          placeholder="john.smith@renoirgroup.com"
+          placeholder="john.smith@example.com"
         >
       </div>
       

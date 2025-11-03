@@ -235,7 +235,7 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
    ```bash
    npm run db:migrate:local
    # This will create tables including default admin account
-   # Default admin: admin@renoirgroup.com / admin123
+   # Default admin: keith.symondson@renoirgroup.com / admin123
    ```
 
 5. **Build Project**:
@@ -275,7 +275,7 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
    ```bash
    npm run db:migrate:prod
    # IMPORTANT: Change default admin password after first login
-   # Default admin: admin@renoirgroup.com / admin123
+   # Default admin: keith.symondson@renoirgroup.com / admin123
    ```
 
 4. **Set Production Secrets**:
@@ -417,7 +417,7 @@ webapp/
 
 **IMPORTANT**: After production deployment, change the default admin password immediately!
 
-- **Email**: admin@renoirgroup.com
+- **Email**: keith.symondson@renoirgroup.com
 - **Password**: admin123
 - **Role**: admin (Marketing Manager)
 
@@ -425,7 +425,7 @@ To change the password, you'll need to generate a new SHA-256 hash:
 ```bash
 echo -n "your-new-password" | sha256sum
 # Copy the hash and update the database
-npx wrangler d1 execute casestudy-production --command="UPDATE users SET password_hash='your-hash-here' WHERE email='admin@renoirgroup.com'"
+npx wrangler d1 execute casestudy-production --command="UPDATE users SET password_hash='your-hash-here' WHERE email='keith.symondson@renoirgroup.com'"
 ```
 
 ## Support and Contact

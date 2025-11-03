@@ -39,5 +39,5 @@ CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
 -- Insert default admin user (password: admin123 - CHANGE THIS!)
 -- Password hash for 'admin123' using simple SHA256 (in production, use bcrypt)
 INSERT INTO users (email, name, password_hash, role) VALUES 
-  ('admin@renoirgroup.com', 'Marketing Manager', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'admin')
+  ('keith.symondson@renoirgroup.com', 'Keith Symondson', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'admin')
 ON CONFLICT(email) DO NOTHING;
