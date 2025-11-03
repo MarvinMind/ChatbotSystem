@@ -816,11 +816,18 @@ async function generateDraftWithAI(
    - Behavioral changes observed
    - Sustainability mechanisms
 
-5. CLIENT TESTIMONIAL
-   - Include direct quotes from client stakeholders
-   - Focus on results and transformation
+5. CLIENT TESTIMONIAL (ONLY IF PROVIDED)
+   - If a client quote was provided in the responses, include it here
+   - If NO quote was provided, SKIP this section entirely or write: "[Client testimonial to be obtained]"
+   - NEVER fabricate or hallucinate quotes
 
-Write in a professional, engaging tone. Use specific data and metrics. Structure the content with clear headings and bullet points where appropriate. Make it compelling but factual.`
+CRITICAL RULES:
+- Only use information explicitly provided in the interview responses
+- Do NOT make up quotes, names, or specific details
+- If information is missing, write "[Information to be provided]" in brackets
+- Use specific data and metrics ONLY from the responses
+- Write in a professional, engaging tone
+- Structure with clear headings and bullet points where appropriate`
         },
         {
           role: 'user',

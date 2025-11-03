@@ -1185,6 +1185,11 @@ async function saveAndCompleteSimple(questionId, phase, questionText, validation
     state.responses[questionId].is_complete = true;
     state.responses[questionId].answer = answer;
 
+    // Update project progress in background
+    axios.post('/api/projects/update-progress', {
+      session_id: state.sessionId
+    }).catch(err => console.error('Error updating progress:', err));
+
     validationDiv.innerHTML = `
       <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded">
         <p class="text-green-800 font-semibold">
@@ -1243,6 +1248,11 @@ async function validateAndComplete(questionId, phase, questionText, validationRu
       }
       state.responses[questionId].is_complete = true;
       state.responses[questionId].answer = answer;
+
+      // Update project progress in background
+      axios.post('/api/projects/update-progress', {
+        session_id: state.sessionId
+      }).catch(err => console.error('Error updating progress:', err));
 
       validationDiv.innerHTML = `
         <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded">
@@ -1422,7 +1432,33 @@ async function saveAndExit() {
 
 // Generate draft
 async function generateDraft() {
-  if (!confirm('This will generate a draft case study based on your responses. Continue?')) {
+  // Check if all required questions are completed
+  let incompleteQuestions = [];
+  
+  for (let phaseData of state.phases) {
+    const questions = getQuestionsForPhase(phaseData);
+    for (let question of questions) {
+      if (question.required) {
+        const response = state.responses[question.id];
+        // Check if question needs AI validation and isn't complete
+        if (question.validationRules.aiValidation && !response?.is_complete) {
+          incompleteQuestions.push(`Section ${phaseData.id}, Q: "${question.text.substring(0, 50)}..."`);
+        }
+        // Check if question has no answer at all
+        if (!response?.answer || response.answer.trim().length === 0) {
+          incompleteQuestions.push(`Section ${phaseData.id}, Q: "${question.text.substring(0, 50)}..."`);
+        }
+      }
+    }
+  }
+  
+  if (incompleteQuestions.length > 0) {
+    const message = `Please complete and validate all required questions before generating the draft:\n\n${incompleteQuestions.slice(0, 5).join('\n')}${incompleteQuestions.length > 5 ? `\n\n... and ${incompleteQuestions.length - 5} more questions` : ''}`;
+    alert(message);
+    return;
+  }
+  
+  if (!confirm('All required questions are complete. Generate draft case study now?')) {
     return;
   }
 
