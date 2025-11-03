@@ -34,7 +34,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     
     // OLD welcome screen code removed - now using login + dashboard flow
-    */
   } catch (error) {
     console.error('Initialization error:', error);
     showError('Failed to initialize application');
