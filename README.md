@@ -5,14 +5,19 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 ## Project Overview
 
 - **Name**: Case Study Interview System
-- **Goal**: Streamline the case study creation process by guiding consultants through a structured 7-phase interview with AI-powered validation to ensure quality and completeness
+- **Goal**: Streamline the case study creation process by guiding consultants through a structured 5-section interview with AI-powered validation to ensure quality and completeness
 - **Features**:
+  - **Multi-user authentication system** with PM and Admin roles
+  - **PM Dashboard**: Create and manage multiple case study projects
+  - **Admin Dashboard**: Marketing Manager view of all projects with status tracking
   - Interactive chatbot-style interview interface
-  - 7 comprehensive phases covering all aspects of case study development
+  - 5 focused sections (21 questions total) covering all aspects of case study development
+  - Dynamic MAT (Management Action Team) questions based on user input
   - AI-powered answer validation using OpenAI GPT-4
   - Rule-based validation (length, numbers, percentages, financial data)
   - File upload capability for supporting documents
   - Session persistence with ability to save, edit, and resume
+  - Save & Exit functionality to return to dashboard
   - Automatic draft case study generation
   - Draft editing and review functionality
   - Email submission to marketing team via Resend
@@ -21,15 +26,23 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 
 - **Development**: https://3000-is3x1akuhowq2gjdmerbl-dfc00ec5.sandbox.novita.ai
 - **Production**: (To be deployed)
-- **GitHub**: (To be pushed)
+- **GitHub**: https://github.com/RenoirGroup/ChatbotSystem
 
 ## Data Architecture
 
 ### Data Models
 
+**Users Table**:
+- Tracks PM and Admin users
+- Fields: id, email, name, password_hash, role, created_at, last_login
+
+**Projects Table**:
+- Tracks case study projects
+- Fields: id, user_id, session_id, project_name, client_name, status, progress_percentage, current_section, created_at, updated_at, submitted_at
+
 **Sessions Table**:
-- Tracks interview sessions
-- Fields: id, consultant_name, consultant_email, client_name, current_phase, status, timestamps
+- Tracks interview sessions (linked to projects)
+- Fields: id, consultant_name, consultant_email, client_name, current_phase, status, user_id, timestamps
 
 **Responses Table**:
 - Stores interview answers
@@ -52,68 +65,50 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 
 ### Data Flow
 
-1. Consultant starts new session → Creates entry in `sessions` table
-2. Consultant answers questions → Saves to `responses` table → Validates with AI
-3. Consultant uploads files → Stores in R2 → Saves metadata to `uploaded_files` table
-4. Consultant completes interview → Generates draft using OpenAI → Saves to `drafts` table
-5. Consultant edits draft → Creates new version in `drafts` table
-6. Consultant submits → Sends email via Resend → Updates session status to 'submitted'
+1. PM/Admin logs in → Authenticates against `users` table
+2. PM creates new project → Creates entries in `projects` and `sessions` tables
+3. Consultant answers questions → Saves to `responses` table → Validates with AI
+4. System updates progress → Updates `projects` table with progress percentage and current section
+5. Consultant uploads files → Stores in R2 → Saves metadata to `uploaded_files` table
+6. Consultant completes interview → Generates draft using OpenAI → Saves to `drafts` table
+7. Consultant edits draft → Creates new version in `drafts` table
+8. Consultant submits → Sends email via Resend → Updates project status to 'submitted'
+9. Admin views all projects → Queries all projects with PM information
+10. PM views their projects → Queries projects filtered by user_id
 
-## The 7 Interview Phases
+## The 5 Interview Sections (21 Questions)
 
-### Phase 1: Client and Context Foundation
-- Client identification and legal structure
-- Organizational context and need for change
-- Must-Win targets and Gap-to-Potential analysis
-- Baseline operational state and pain points
-- Why Renoir was selected
+### Section 1: Client & Context (5 questions)
+- Client name and legal structure
+- Client research (auto-populated from web)
+- Why this client needed Renoir
+- Baseline state and pain points
+- Gap-to-Potential / Must-Win target
 
-### Phase 2: Project Architecture and Evolution
-- Project structure and scope evolution
-- Asset/site selection criteria
-- Timeline with key milestones
-- Stakeholder mapping (MATs, leadership, Renoir team)
-- Resource allocation strategy
+### Section 2: The "Why" - Problem & Opportunity (4 questions)
+- Specific business problem to solve
+- Baseline metrics before intervention
+- ROI potential and why acting now was critical
+- Client's tried solutions and why they failed
 
-### Phase 3: Operating Cadence Methodology Deep-Dive
-- MAT/Cadence meeting definitions
-- Objectives hierarchy (objectives → key results → milestones → tasks)
-- Tools and templates used
-- Standard work integration
-- New roles and training
-- Governance structure
+### Section 3: The "How" - Methodology & Tools (6 questions)
+- Project structure and duration
+- Number of MATs/workstreams (dynamic)
+- MAT structure and cadence
+- **Dynamic MAT questions** (2-10 MATs based on user input)
+  - Each MAT: Problem → Solution/Tool → Result
+- Renoir methodology applied (cadence, coaching, governance)
+- Daily consultant activities
 
-### Phase 4: Implementation Mechanics and Interventions
-- Daily/weekly consultant activities
-- Coaching methodologies and behavioral frameworks
-- Process & System Effectiveness interventions
-- Behavioral alignment audits
-- Change management approach
-- Task board improvements
-- Initiative prioritization framework
+### Section 4: The "What" - Results & Impact (4 questions)
+- Primary KPI results with percentages
+- Financial ROI and calculations
+- Specific examples of behavioral/process changes
+- Client testimonials and quotes
 
-### Phase 5: Measurement Systems and Data
-- Baseline metrics before implementation
-- Metric definitions and calculation methods
-- Results quantification methodology
-- Percentage improvements achieved
-- Financial impact and ROI calculations
-- Audit methodologies and frequencies
-
-### Phase 6: Results Validation and Sustainability
-- Client quotes and testimonials
-- Sustainability mechanisms
-- Ownership transfer processes
-- Training programs and documentation
-- Success factors and failure points
-- Challenges and mitigation strategies
-
-### Phase 7: Legal and Approval Considerations
-- Client approval status
-- Confidentiality constraints
-- Naming/logo usage rights
-- Stakeholder contact information
-- Necessary corrections
+### Section 5: Wrap-up & Approvals (2 questions)
+- Approval status and confidentiality constraints
+- Key contacts and reviewers
 
 ## AI Validation System
 
@@ -140,23 +135,41 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 
 ## User Guide
 
-### Starting a New Interview
+### For Project Managers (PMs)
 
-1. **Access the System**: Navigate to the application URL
-2. **Enter Your Details**: Provide your name and email
-3. **Start Interview**: Click "Start New Interview"
+#### First Time Login
+1. **Register**: Click "Register as Project Manager" on login screen
+2. **Enter Details**: Provide your email, name, and create a password
+3. **Login**: Use your credentials to access PM Dashboard
 
-### Completing the Interview
+#### Creating a New Case Study Project
+1. **Click "New Case Study Project"** on PM Dashboard
+2. **Enter Project Details**:
+   - Project Name (e.g., "Shell UK Digital Transformation")
+   - Consultant Name (who will be interviewed)
+   - Consultant Email
+3. **Start Interview**: System creates project and opens interview interface
 
-1. **Navigate Phases**: Use phase badges at top to jump between phases
+#### Managing Projects
+- **View All Projects**: PM Dashboard shows all your projects
+- **Track Progress**: Each project shows completion percentage
+- **Resume Projects**: Click "Resume" to continue working on a project
+- **Monitor Status**: Projects show status (In Progress, Draft Ready, Submitted)
+
+### For Consultants (Interview Process)
+
+#### Completing the Interview
+
+1. **Navigate Sections**: Use section badges at top to jump between sections
 2. **Answer Questions**: 
    - Type answers in text boxes or textareas
    - For file questions, click "Choose Files" to upload documents
 3. **Save Progress**: Click "Save Answer" to save without validation
 4. **Validate Answers**: Click "Validate & Continue" to check answer quality
 5. **Improve Answers**: If validation fails, follow the AI suggestions
-6. **Move Forward**: Complete Phase 1-7 at your own pace
-7. **Resume Anytime**: Session is automatically saved - you can return later
+6. **Dynamic MATs**: In Section 3, specify number of MATs (2-10) and answer questions for each
+7. **Save & Exit**: Green button returns to PM Dashboard - progress is saved
+8. **Exit Without Saving**: Red button exits without saving current answer
 
 ### Generating the Draft
 
@@ -171,6 +184,19 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 2. **Save Changes**: Click "Save Changes" to update draft
 3. **Submit**: Click "Submit to Marketing Team" to send via email
 4. **Confirmation**: Marketing team receives email with full draft
+
+### For Marketing Managers (Admin)
+
+#### Admin Dashboard Access
+1. **Login**: Use admin credentials (admin@renoirgroup.com)
+2. **View Overview**: Dashboard shows statistics:
+   - Total Projects
+   - In Progress count
+   - Draft Ready count
+   - Submitted count
+3. **Review All Projects**: Table shows all case studies from all PMs
+4. **Filter and Sort**: View by PM, client, status, or progress
+5. **Project Details**: Click "View" to see project details
 
 ### Tips for Success
 
@@ -208,6 +234,8 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 4. **Initialize Database**:
    ```bash
    npm run db:migrate:local
+   # This will create tables including default admin account
+   # Default admin: admin@renoirgroup.com / admin123
    ```
 
 5. **Build Project**:
@@ -246,6 +274,8 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 3. **Apply Database Migrations**:
    ```bash
    npm run db:migrate:prod
+   # IMPORTANT: Change default admin password after first login
+   # Default admin: admin@renoirgroup.com / admin123
    ```
 
 4. **Set Production Secrets**:
@@ -291,7 +321,8 @@ webapp/
 │   └── static/
 │       └── app.js          # Frontend JavaScript application
 ├── migrations/
-│   └── 0001_initial_schema.sql  # Database schema
+│   ├── 0001_initial_schema.sql  # Initial database schema
+│   └── 0002_add_users_and_projects.sql  # Users and projects tables
 ├── .wrangler/              # Local development files (auto-generated)
 ├── .dev.vars               # Local environment variables (not in git)
 ├── ecosystem.config.cjs    # PM2 configuration
@@ -302,6 +333,16 @@ webapp/
 ```
 
 ## API Endpoints
+
+### Authentication
+- `POST /api/auth/login` - User login (PM or admin)
+- `POST /api/auth/register` - Register new PM account
+
+### Project Management
+- `GET /api/projects/user/:userId` - Get all projects for a PM
+- `GET /api/projects/all` - Get all projects (Admin only)
+- `POST /api/projects/create` - Create new project
+- `POST /api/projects/update-progress` - Update project progress
 
 ### Session Management
 - `POST /api/session/create` - Create new interview session
@@ -325,28 +366,35 @@ webapp/
 - `POST /api/draft/submit` - Submit draft via email
 
 ### Configuration
-- `GET /api/phases` - Get phases configuration
+- `GET /api/phases` - Get sections configuration
 
 ## Features Completed
 
+✅ **Multi-user authentication system** (PM and Admin roles)
+✅ **PM Dashboard** with project creation and management
+✅ **Admin Dashboard** for reviewing all submissions
+✅ **Project tracking** with progress percentages and status
 ✅ Session creation and management
-✅ 7-phase structured interview
+✅ **5-section structured interview** (21 questions)
+✅ **Dynamic MAT questions** (2-10 MATs based on user input)
 ✅ Question configuration with validation rules
 ✅ Rule-based validation (length, numbers, percentages, financial data)
 ✅ AI-powered validation using OpenAI
 ✅ File upload to Cloudflare R2
 ✅ Progress saving and session resumption
-✅ Phase navigation (forward, backward, jump)
+✅ **Save & Exit functionality** to return to dashboard
+✅ Section navigation (forward, backward, jump)
 ✅ Draft generation using OpenAI GPT-4o
 ✅ Draft editing interface
 ✅ Email submission via Resend
-✅ Responsive UI with Tailwind CSS
+✅ Responsive UI with Tailwind CSS and Renoir branding
 ✅ Real-time feedback and suggestions
 
 ## Future Enhancements
 
-- [ ] Multi-user authentication system
-- [ ] Admin dashboard for reviewing all submissions
+- [ ] Password change functionality for users
+- [ ] Email verification on registration
+- [ ] Forgot password / reset password flow
 - [ ] Export to PDF functionality
 - [ ] Template customization for different case study formats
 - [ ] Analytics dashboard for tracking completion rates
@@ -355,6 +403,7 @@ webapp/
 - [ ] Collaborative editing features
 - [ ] Integration with CMS systems
 - [ ] Mobile app version
+- [ ] Upgrade from SHA-256 to bcrypt for password hashing
 
 ## Deployment Status
 
@@ -362,7 +411,22 @@ webapp/
 - **Status**: ✅ Active (Development)
 - **Database**: D1 (Local SQLite for development)
 - **Storage**: R2 (Local for development)
-- **Last Updated**: 2025-10-31
+- **Last Updated**: 2025-11-03
+
+## Default Admin Account
+
+**IMPORTANT**: After production deployment, change the default admin password immediately!
+
+- **Email**: admin@renoirgroup.com
+- **Password**: admin123
+- **Role**: admin (Marketing Manager)
+
+To change the password, you'll need to generate a new SHA-256 hash:
+```bash
+echo -n "your-new-password" | sha256sum
+# Copy the hash and update the database
+npx wrangler d1 execute casestudy-production --command="UPDATE users SET password_hash='your-hash-here' WHERE email='admin@renoirgroup.com'"
+```
 
 ## Support and Contact
 
