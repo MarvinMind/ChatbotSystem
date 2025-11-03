@@ -765,16 +765,25 @@ async function generateDraftWithAI(
     responsesByPhase[r.phase].push(r);
   });
 
-  // Build context for AI
-  let context = `Generate a professional case study based on the following interview responses:\n\n`;
-  context += `Consultant: ${session.consultant_name} (${session.consultant_email})\n`;
-  context += `Client: ${session.client_name || 'Not specified'}\n\n`;
+  // Build context for AI with EXPLICIT data
+  let context = `===== INTERVIEW DATA - USE THIS INFORMATION EXACTLY AS PROVIDED =====\n\n`;
+  context += `Project Manager: ${session.consultant_name} (${session.consultant_email})\n`;
+  context += `Client Organization: ${session.client_name || '[Client name not provided]'}\n\n`;
+  
+  context += `===== COMPLETE INTERVIEW RESPONSES =====\n`;
+  context += `You MUST use the exact information provided below. Do NOT invent, fabricate, or hallucinate ANY details.\n\n`;
 
-  for (let phase = 1; phase <= 7; phase++) {
+  // Changed from 7 to 5 sections
+  for (let phase = 1; phase <= 5; phase++) {
     if (responsesByPhase[phase]) {
-      context += `\n=== PHASE ${phase} ===\n`;
+      context += `\n===== SECTION ${phase} =====\n`;
       responsesByPhase[phase].forEach(r => {
-        context += `\nQ: ${r.question_text}\nA: ${r.answer || 'No answer provided'}\n`;
+        context += `\n[QUESTION ID: ${r.question_id}]\n`;
+        context += `Q: ${r.question_text}\n`;
+        context += `A: ${r.answer || '[No answer provided]'}\n`;
+        if (r.validation_feedback) {
+          context += `[Note: ${r.validation_feedback}]\n`;
+        }
       });
     }
   }
@@ -790,51 +799,62 @@ async function generateDraftWithAI(
       messages: [
         {
           role: 'system',
-          content: `You are a professional case study writer for Renoir Consulting. Create a compelling case study following this proven structure:
+          content: `You are a professional case study writer for Renoir Consulting. You MUST write ONLY based on the interview data provided - NO fabrication, NO hallucination, NO invention.
+
+===== ABSOLUTE RULES =====
+1. Use ONLY information explicitly stated in the interview responses
+2. If a client quote is provided, copy it VERBATIM with quotation marks
+3. If NO quote is provided, write: "[Client testimonial to be obtained]"
+4. NEVER invent names, numbers, quotes, or any details
+5. If data is missing, write: "[Information to be provided]"
+6. Copy specific metrics, percentages, and financial data EXACTLY as stated
+7. Accept bullet points and numbered lists - they are GOOD formatting
+8. Keep the PM's phrasing and terminology when possible
+
+===== CASE STUDY STRUCTURE =====
 
 1. EXECUTIVE SUMMARY (2-3 paragraphs)
-   - Brief company background
-   - The challenge/context
-   - The solution approach
-   - Key results achieved
+   - Use company background from responses (if provided)
+   - Describe challenges using PM's words
+   - Summarize solution approach from responses
+   - State results using EXACT numbers from responses
 
-2. ANALYSIS (The Challenge)
-   - Detailed organizational context
-   - Specific challenges and pain points
-   - Gap-to-potential analysis
-   - Why Renoir was selected
+2. THE CHALLENGE
+   - Organizational context from Section 1
+   - Specific pain points from Section 2
+   - Initial concerns and resistance from responses
+   - Why Renoir was selected (if stated)
 
-3. SOLUTION (The Approach)
-   - Project structure and evolution
-   - Operating Cadence methodology
-   - Implementation mechanics
-   - Behavioral transformation approach
+3. THE SOLUTION
+   - Project timeline from responses
+   - Team structure as described
+   - MAT processes exactly as explained
+   - Implementation approach from Section 3
 
 4. RESULTS
-   - Specific operational improvements (with percentages)
-   - Financial impact (with numbers)
-   - Behavioral changes observed
-   - Sustainability mechanisms
+   - Copy all metrics EXACTLY as provided
+   - Use financial data verbatim (ROI, costs, savings)
+   - Describe behavioral changes from Section 4
+   - Sustainability mechanisms from Section 5
 
-5. CLIENT TESTIMONIAL (ONLY IF PROVIDED)
-   - If a client quote was provided in the responses, include it here
-   - If NO quote was provided, SKIP this section entirely or write: "[Client testimonial to be obtained]"
-   - NEVER fabricate or hallucinate quotes
+5. CLIENT TESTIMONIAL
+   - IF quote provided: Use it word-for-word with attribution
+   - IF no quote: Write "[Client testimonial to be obtained]"
+   - NEVER EVER fabricate quotes
 
-CRITICAL RULES:
-- Only use information explicitly provided in the interview responses
-- Do NOT make up quotes, names, or specific details
-- If information is missing, write "[Information to be provided]" in brackets
-- Use specific data and metrics ONLY from the responses
-- Write in a professional, engaging tone
-- Structure with clear headings and bullet points where appropriate`
+===== WRITING STYLE =====
+- Professional and engaging tone
+- Use headings and bullet points
+- Preserve PM's specific terminology
+- Keep technical details as provided
+- Write concisely but completely`
         },
         {
           role: 'user',
           content: context
         }
       ],
-      temperature: 0.7,
+      temperature: 0.3,
       max_tokens: 4000
     })
   });
