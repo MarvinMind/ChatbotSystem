@@ -173,10 +173,18 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 
 ### Generating the Draft
 
-1. **Complete All Phases**: Answer all required questions
-2. **Generate Draft**: Click "Generate Draft Case Study" after Phase 7
-3. **Wait for AI**: System generates draft using GPT-4o (takes 1-2 minutes)
-4. **Review Draft**: AI-generated case study appears in editor
+1. **Complete All Sections**: Answer all required questions across all 5 sections
+2. **Validate Required Answers**: Ensure all questions marked as requiring AI validation are completed
+3. **Generate Draft**: Click "Generate Draft Case Study" button
+4. **Wait for AI**: System generates draft using GPT-4o (takes 1-2 minutes)
+5. **Review Draft**: AI-generated case study appears in editor
+
+**Important Notes**:
+- The AI will **only use information you provided** - no fabrication
+- Quotes will be **copied verbatim** or marked as "[Client testimonial to be obtained]"
+- Numbers and metrics will be **copied exactly** as stated
+- Bullet points and numbered lists are **preserved and accepted**
+- Missing information will be marked as "[Information to be provided]"
 
 ### Editing and Submitting
 
@@ -385,6 +393,7 @@ webapp/
 ✅ **Save & Exit functionality** to return to dashboard
 ✅ Section navigation (forward, backward, jump)
 ✅ Draft generation using OpenAI GPT-4o
+✅ **Anti-hallucination draft generation** - No fabrication, quotes copied verbatim
 ✅ Draft editing interface
 ✅ Email submission via Resend
 ✅ Responsive UI with Tailwind CSS and Renoir branding
@@ -404,6 +413,37 @@ webapp/
 - [ ] Integration with CMS systems
 - [ ] Mobile app version
 - [ ] Upgrade from SHA-256 to bcrypt for password hashing
+
+## Recent Critical Fixes
+
+### Draft Generation Anti-Hallucination Update (2025-11-03)
+
+**Issue**: Draft generation was fabricating content and ignoring actual interview responses, including inventing quotes when real quotes were provided.
+
+**Root Causes**:
+1. Phase loop was iterating to 7 instead of 5 sections (missing data)
+2. Temperature set to 0.7 (too creative, allowing fabrication)
+3. Weak context building without explicit "use exactly as provided" instructions
+4. Insufficient prompt guardrails to prevent hallucination
+
+**Fixes Applied**:
+1. ✅ Corrected phase loop from 7 to 5 sections
+2. ✅ Reduced temperature from 0.7 to 0.3 (more deterministic)
+3. ✅ Enhanced context with "USE THIS INFORMATION EXACTLY AS PROVIDED"
+4. ✅ Added question IDs and validation feedback to context
+5. ✅ Completely rewrote system prompt with ABSOLUTE RULES section
+6. ✅ Added specific quote handling: copy verbatim or write placeholder
+7. ✅ Explicit acceptance of bullet points and numbered lists
+8. ✅ Clear missing data handling: "[Information to be provided]"
+
+**Expected Results**:
+- No fabricated quotes or details
+- Metrics and numbers copied exactly
+- Bullet points and lists preserved
+- PM's terminology and phrasing respected
+- All 5 sections properly included in draft
+
+For detailed testing guide, see `TESTING_DRAFT_GENERATION.md`
 
 ## Deployment Status
 
