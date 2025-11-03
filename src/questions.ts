@@ -42,14 +42,14 @@ export const phases: Phase[] = [
       },
       {
         id: "client_context",
-        text: "I've tried to find some info on your client, to save you some time, but please make any adjustments needed.",
-        placeholder: "AI will pre-populate with publicly available information about your client. Please review and edit as needed...",
+        text: "Please provide background information about your client's industry, size, and business model.",
+        placeholder: "e.g., Fortune 500 pharmaceutical company, 15,000 employees globally, manufactures generic drugs across 3 continents. Revenue: $2B annually. Operates 12 manufacturing facilities...",
         type: "textarea",
         required: true,
         validationRules: {
           minLength: 100,
           aiValidation: true,
-          aiValidationPrompt: "Does the consultant provide substantive information about the client company? Accept answers with real details even if brief. Ignore spelling, grammar, and formatting. Focus ONLY on substance."
+          aiValidationPrompt: "Does the PM provide substantive information about the client company (industry, size, business model, operations)? Accept answers with real details even if brief. Ignore spelling, grammar, and formatting. Focus ONLY on substance."
         }
       },
       {
@@ -85,7 +85,8 @@ export const phases: Phase[] = [
         validationRules: {
           minLength: 20,
           requiresNumbers: true,
-          aiValidation: false
+          aiValidation: true,
+          aiValidationPrompt: "Does the PM describe the actual Renoir team AND client taskforce with real roles? Reject nonsense, jokes, or obviously fake answers (like 'sausages and carrots'). Accept brief but real answers like '1 PM, 2 Consultants, 8 client staff'. Require actual job roles or team member counts. Ignore formatting but focus on whether real team information is provided."
         }
       }
     ]
