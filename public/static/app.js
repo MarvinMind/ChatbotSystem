@@ -874,9 +874,21 @@ function showInterviewScreen() {
           <p class="text-sm text-gray-600">Consultant: <span class="font-semibold">${state.session.consultant_name}</span></p>
           <p class="text-sm text-gray-600">Client: <span class="font-semibold">${state.session.client_name || 'Not specified yet'}</span></p>
         </div>
-        <button onclick="showWelcomeScreen(); localStorage.removeItem('case_study_session_id')" class="text-red-600 hover:text-red-800">
-          <i class="fas fa-sign-out-alt mr-1"></i> Exit Session
-        </button>
+        <div class="flex gap-2">
+          <button 
+            onclick="saveAndExit()" 
+            class="text-white px-4 py-2 rounded-lg font-semibold hover:opacity-90 transition"
+            style="background-color: #6FB43F;"
+          >
+            <i class="fas fa-save mr-1"></i> Save & Exit
+          </button>
+          <button 
+            onclick="if(confirm('Exit without saving current changes?')) { if(state.user && state.user.role === 'admin') { showAdminDashboard(); } else if(state.user) { showPMDashboard(); } else { showWelcomeScreen(); } }" 
+            class="text-white bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg font-semibold transition"
+          >
+            <i class="fas fa-sign-out-alt mr-1"></i> Exit Without Saving
+          </button>
+        </div>
       </div>
 
       <!-- Phase Navigation -->
@@ -907,7 +919,7 @@ function showInterviewScreen() {
           Previous Section
         </button>
         
-        ${state.currentPhase < 7 ? `
+        ${state.currentPhase < 5 ? `
           <button 
             onclick="nextPhase()" 
             class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition duration-200"
@@ -1372,15 +1384,40 @@ function handleMatCountChange() {
 }
 
 // Save and Exit
-function saveAndExit() {
-  // Save session ID to localStorage (it's already saved)
-  if (state.sessionId) {
-    localStorage.setItem('case_study_session_id', state.sessionId);
-    alert('Your progress has been saved! You can return to this case study anytime by using the same browser.');
-  }
+async function saveAndExit() {
+  // Save current field values first
+  saveCurrentFieldValues();
   
-  // Return to welcome screen
-  showWelcomeScreen();
+  // Update project progress in database
+  if (state.sessionId) {
+    try {
+      await axios.post('/api/projects/update-progress', {
+        session_id: state.sessionId
+      });
+      
+      showLoading('Saving your progress...');
+      setTimeout(() => {
+        // Return to appropriate dashboard based on user role
+        if (state.user && state.user.role === 'admin') {
+          showAdminDashboard();
+        } else if (state.user) {
+          showPMDashboard();
+        } else {
+          showWelcomeScreen();
+        }
+      }, 500);
+    } catch (error) {
+      console.error('Error saving progress:', error);
+      alert('Progress saved locally. Returning to dashboard...');
+      if (state.user && state.user.role === 'admin') {
+        showAdminDashboard();
+      } else if (state.user) {
+        showPMDashboard();
+      } else {
+        showWelcomeScreen();
+      }
+    }
+  }
 }
 
 // Generate draft
@@ -1502,6 +1539,11 @@ async function submitDraft() {
       session_id: state.sessionId
     });
 
+    // Update project progress to mark as submitted
+    await axios.post('/api/projects/update-progress', {
+      session_id: state.sessionId
+    });
+
     statusDiv.innerHTML = `
       <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded">
         <p class="text-green-800 font-semibold">
@@ -1512,8 +1554,14 @@ async function submitDraft() {
     `;
 
     setTimeout(() => {
-      localStorage.removeItem('case_study_session_id');
-      showWelcomeScreen();
+      // Return to appropriate dashboard
+      if (state.user && state.user.role === 'admin') {
+        showAdminDashboard();
+      } else if (state.user) {
+        showPMDashboard();
+      } else {
+        showWelcomeScreen();
+      }
     }, 3000);
   } catch (error) {
     console.error('Error submitting draft:', error);
