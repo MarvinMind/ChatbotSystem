@@ -1010,8 +1010,8 @@ function renderTextQuestion(question, index, response) {
           id="submit-${question.id}"
           data-question-id="${question.id}"
           data-phase="${state.currentPhase}"
-          data-question-text="${question.text.replace(/"/g, '&quot;')}"
-          data-validation-rules='${JSON.stringify(question.validationRules)}'
+          data-question-text="${question.text.replace(/"/g, '&quot;').replace(/'/g, '&#39;')}"
+          data-validation-rules='${JSON.stringify(question.validationRules).replace(/'/g, '&#39;')}'
           data-is-complete="${response?.is_complete ? 'true' : 'false'}"
           data-needs-ai="${question.validationRules.aiValidation}"
           onclick="handleValidateClick(this)"
@@ -1114,18 +1114,29 @@ async function saveResponse(questionId, phase, questionText, validationRules) {
 
 // Handle validate button click
 function handleValidateClick(button) {
-  const questionId = button.dataset.questionId;
-  const phase = parseInt(button.dataset.phase);
-  const questionText = button.dataset.questionText;
-  const validationRules = JSON.parse(button.dataset.validationRules);
-  const needsAI = button.dataset.needsAi === 'true';
-  
-  if (needsAI) {
-    // Complex question - needs AI validation
-    validateAndComplete(questionId, phase, questionText, validationRules);
-  } else {
-    // Simple question - just save and mark complete
-    saveAndCompleteSimple(questionId, phase, questionText, validationRules);
+  try {
+    const questionId = button.dataset.questionId;
+    const phase = parseInt(button.dataset.phase);
+    const questionText = button.dataset.questionText;
+    const validationRules = JSON.parse(button.dataset.validationRules);
+    const needsAI = button.dataset.needsAi === 'true';
+    
+    console.log('Validation triggered:', { questionId, needsAI, phase });
+    
+    if (needsAI) {
+      // Complex question - needs AI validation
+      validateAndComplete(questionId, phase, questionText, validationRules);
+    } else {
+      // Simple question - just save and mark complete
+      saveAndCompleteSimple(questionId, phase, questionText, validationRules);
+    }
+  } catch (error) {
+    console.error('Error in handleValidateClick:', error);
+    const questionId = button.dataset.questionId;
+    const validationDiv = document.getElementById(`validation-${questionId}`);
+    if (validationDiv) {
+      validationDiv.innerHTML = `<p class="text-red-600"><i class="fas fa-exclamation-circle mr-2"></i>Error: ${error.message}. Check browser console for details.</p>`;
+    }
   }
 }
 
