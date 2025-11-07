@@ -20,9 +20,8 @@ CREATE INDEX IF NOT EXISTS idx_pm_assignments_pm ON pm_assignments(pm_user_id);
 CREATE INDEX IF NOT EXISTS idx_pm_assignments_om ON pm_assignments(om_user_id);
 
 -- Add last_password_change column to users table
--- Note: SQLite doesn't support ALTER TABLE ADD COLUMN with DEFAULT for existing tables
--- So we'll handle this in the application code for existing users
-ALTER TABLE users ADD COLUMN last_password_change DATETIME DEFAULT CURRENT_TIMESTAMP;
+-- Note: SQLite requires DEFAULT to be a constant value, not a function
+ALTER TABLE users ADD COLUMN last_password_change DATETIME DEFAULT NULL;
 
 -- Update existing admin user role from 'admin' to keep it consistent
 -- The role field will support: 'pm', 'operations_manager', 'marketing_manager', 'admin'

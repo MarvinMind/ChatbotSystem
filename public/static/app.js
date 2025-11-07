@@ -582,14 +582,23 @@ async function showAdminDashboard() {
           <div class="flex justify-between items-center">
             <div>
               <h1 class="text-3xl font-bold mb-2" style="color: #6FB43F;">
-                <i class="fas fa-chart-line mr-2"></i>
-                Marketing Manager Dashboard
+                <i class="fas fa-user-shield mr-2"></i>
+                Administrator Dashboard
               </h1>
               <p class="text-gray-600">All Case Studies Overview</p>
             </div>
-            <button onclick="logout()" class="text-red-600 hover:text-red-800 font-bold">
-              <i class="fas fa-sign-out-alt mr-1"></i> Logout
-            </button>
+            <div class="flex gap-2">
+              <button 
+                onclick="showAdminPanel()" 
+                class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg transition"
+              >
+                <i class="fas fa-users-cog mr-2"></i>
+                User Management
+              </button>
+              <button onclick="logout()" class="text-red-600 hover:text-red-800 font-bold">
+                <i class="fas fa-sign-out-alt mr-1"></i> Logout
+              </button>
+            </div>
           </div>
         </div>
 
@@ -925,6 +934,563 @@ async function showMarketingDashboard() {
     console.error('Error loading marketing dashboard:', error);
     showError('Failed to load dashboard');
   }
+}
+
+// ========================================
+// ADMIN PANEL - USER MANAGEMENT
+// ========================================
+
+// Show admin panel for user management
+async function showAdminPanel() {
+  try {
+    showLoading('Loading user management panel...');
+    
+    // Load all users
+    const usersResponse = await axios.get('/api/admin/users');
+    const users = usersResponse.data.users || [];
+    
+    // Load PM-OM assignments
+    const assignmentsResponse = await axios.get('/api/admin/pm-assignments');
+    const assignments = assignmentsResponse.data.assignments || [];
+    
+    const app = document.getElementById('app');
+    app.innerHTML = `
+      <div class="fade-in">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6 border-t-4 border-purple-600">
+          <div class="flex justify-between items-center">
+            <div>
+              <h1 class="text-3xl font-bold mb-2 text-purple-600">
+                <i class="fas fa-users-cog mr-2"></i>
+                User Management
+              </h1>
+              <p class="text-gray-600">Manage users and assign PMs to Operations Managers</p>
+            </div>
+            <div class="flex gap-2">
+              <button 
+                onclick="showAdminDashboard()" 
+                class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition"
+              >
+                <i class="fas fa-arrow-left mr-2"></i>
+                Back to Dashboard
+              </button>
+              <button onclick="logout()" class="text-red-600 hover:text-red-800 font-bold">
+                <i class="fas fa-sign-out-alt mr-1"></i> Logout
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Create New User Section -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+          <h2 class="text-xl font-bold mb-4 text-gray-800">
+            <i class="fas fa-user-plus mr-2"></i>
+            Create New User
+          </h2>
+          
+          <form id="create-user-form" onsubmit="createUser(event)" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div>
+              <label class="block text-gray-700 text-sm font-bold mb-2">Email *</label>
+              <input 
+                type="email" 
+                id="new-user-email" 
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                placeholder="user@example.com"
+              >
+            </div>
+            <div>
+              <label class="block text-gray-700 text-sm font-bold mb-2">Name *</label>
+              <input 
+                type="text" 
+                id="new-user-name" 
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                placeholder="John Doe"
+              >
+            </div>
+            <div>
+              <label class="block text-gray-700 text-sm font-bold mb-2">Password *</label>
+              <input 
+                type="password" 
+                id="new-user-password" 
+                required
+                minlength="6"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                placeholder="Min 6 characters"
+              >
+            </div>
+            <div>
+              <label class="block text-gray-700 text-sm font-bold mb-2">Role *</label>
+              <select 
+                id="new-user-role" 
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+              >
+                <option value="pm">Project Manager</option>
+                <option value="operations_manager">Operations Manager</option>
+                <option value="marketing_manager">Marketing Manager</option>
+                <option value="admin">Administrator</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button 
+                type="submit"
+                class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg transition"
+              >
+                <i class="fas fa-plus mr-2"></i>
+                Create User
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- PM to OM Assignment Section -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+          <h2 class="text-xl font-bold mb-4 text-gray-800">
+            <i class="fas fa-link mr-2"></i>
+            Assign PM to Operations Manager
+          </h2>
+          
+          <form id="assign-pm-form" onsubmit="assignPMToOM(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-gray-700 text-sm font-bold mb-2">Select PM *</label>
+              <select 
+                id="assign-pm-id" 
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+              >
+                <option value="">Choose a Project Manager...</option>
+                ${users.filter(u => u.role === 'pm').map(u => `
+                  <option value="${u.id}">${u.name} (${u.email})</option>
+                `).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-gray-700 text-sm font-bold mb-2">Select OM *</label>
+              <select 
+                id="assign-om-id" 
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+              >
+                <option value="">Choose an Operations Manager...</option>
+                ${users.filter(u => u.role === 'operations_manager').map(u => `
+                  <option value="${u.id}">${u.name} (${u.email})</option>
+                `).join('')}
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button 
+                type="submit"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition"
+              >
+                <i class="fas fa-link mr-2"></i>
+                Assign PM
+              </button>
+            </div>
+          </form>
+
+          <!-- Current Assignments -->
+          ${assignments.length > 0 ? `
+            <div class="mt-6">
+              <h3 class="text-lg font-semibold mb-3 text-gray-700">Current PM Assignments</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-gray-50">
+                    <tr>
+                      <th class="px-4 py-2 text-left font-semibold text-gray-600">PM Name</th>
+                      <th class="px-4 py-2 text-left font-semibold text-gray-600">PM Email</th>
+                      <th class="px-4 py-2 text-left font-semibold text-gray-600">Operations Manager</th>
+                      <th class="px-4 py-2 text-left font-semibold text-gray-600">OM Email</th>
+                      <th class="px-4 py-2 text-left font-semibold text-gray-600">Assigned Date</th>
+                      <th class="px-4 py-2 text-left font-semibold text-gray-600">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-gray-200">
+                    ${assignments.map(a => `
+                      <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-2">${a.pm_name}</td>
+                        <td class="px-4 py-2 text-gray-600">${a.pm_email}</td>
+                        <td class="px-4 py-2">${a.om_name}</td>
+                        <td class="px-4 py-2 text-gray-600">${a.om_email}</td>
+                        <td class="px-4 py-2 text-gray-600">${formatDate(a.assigned_at)}</td>
+                        <td class="px-4 py-2">
+                          <button 
+                            onclick="removeOMAssignment(${a.pm_user_id}, ${a.om_user_id})"
+                            class="text-red-600 hover:text-red-800 font-bold"
+                          >
+                            <i class="fas fa-unlink mr-1"></i>
+                            Remove
+                          </button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- All Users Table -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+          <h2 class="text-xl font-bold mb-4 text-gray-800">
+            <i class="fas fa-users mr-2"></i>
+            All Users (${users.length})
+          </h2>
+          
+          ${users.length === 0 ? `
+            <div class="text-center py-12 text-gray-500">
+              <i class="fas fa-users text-6xl mb-4 opacity-20"></i>
+              <p class="text-lg">No users yet</p>
+            </div>
+          ` : `
+            <div class="overflow-x-auto">
+              <table class="w-full">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Name</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Email</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Role</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Created</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Last Login</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                  ${users.map(user => `
+                    <tr class="hover:bg-gray-50">
+                      <td class="px-4 py-4 text-sm font-medium text-gray-900">${user.name}</td>
+                      <td class="px-4 py-4 text-sm text-gray-600">${user.email}</td>
+                      <td class="px-4 py-4 text-sm">
+                        ${getRoleBadge(user.role)}
+                      </td>
+                      <td class="px-4 py-4 text-sm text-gray-600">${formatDate(user.created_at)}</td>
+                      <td class="px-4 py-4 text-sm text-gray-600">${user.last_login ? formatDate(user.last_login) : 'Never'}</td>
+                      <td class="px-4 py-4 text-sm">
+                        <div class="flex gap-2">
+                          <button 
+                            onclick="showChangePasswordModal(${user.id}, '${user.name.replace(/'/g, "\\'")}' )"
+                            class="text-blue-600 hover:text-blue-800 font-bold"
+                            title="Change Password"
+                          >
+                            <i class="fas fa-key mr-1"></i>
+                            Password
+                          </button>
+                          ${user.id !== state.user.id ? `
+                            <button 
+                              onclick="showDeleteUserModal(${user.id}, '${user.name.replace(/'/g, "\\'")}')"
+                              class="text-red-600 hover:text-red-800 font-bold"
+                              title="Delete User"
+                            >
+                              <i class="fas fa-trash mr-1"></i>
+                              Delete
+                            </button>
+                          ` : '<span class="text-gray-400 text-xs">(You)</span>'}
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Error loading admin panel:', error);
+    showError('Failed to load user management panel');
+  }
+}
+
+// Create new user
+async function createUser(event) {
+  event.preventDefault();
+  
+  const email = document.getElementById('new-user-email').value.trim();
+  const name = document.getElementById('new-user-name').value.trim();
+  const password = document.getElementById('new-user-password').value;
+  const role = document.getElementById('new-user-role').value;
+  
+  if (!email || !name || !password || !role) {
+    showError('All fields are required');
+    return;
+  }
+  
+  if (password.length < 6) {
+    showError('Password must be at least 6 characters');
+    return;
+  }
+  
+  try {
+    showLoading('Creating user...');
+    
+    const response = await axios.post('/api/admin/users/create', {
+      email,
+      name,
+      password,
+      role
+    });
+    
+    if (response.data.success) {
+      showSuccess(`User "${name}" created successfully!`);
+      // Reload admin panel to show new user
+      setTimeout(() => showAdminPanel(), 1500);
+    } else {
+      showError(response.data.message || 'Failed to create user');
+    }
+  } catch (error) {
+    console.error('Error creating user:', error);
+    if (error.response?.data?.message) {
+      showError(error.response.data.message);
+    } else {
+      showError('Failed to create user. Please try again.');
+    }
+  }
+}
+
+// Show change password modal
+function showChangePasswordModal(userId, userName) {
+  const app = document.getElementById('app');
+  const modalHTML = `
+    <div id="password-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onclick="if(event.target.id === 'password-modal') closePasswordModal()">
+      <div class="bg-white rounded-lg shadow-xl p-8 max-w-md w-full mx-4" onclick="event.stopPropagation()">
+        <h2 class="text-2xl font-bold mb-4 text-purple-600">
+          <i class="fas fa-key mr-2"></i>
+          Change Password
+        </h2>
+        
+        <p class="text-gray-600 mb-6">Changing password for: <strong>${userName}</strong></p>
+        
+        <form id="change-password-form" onsubmit="changeUserPassword(event, ${userId})">
+          <div class="mb-6">
+            <label class="block text-gray-700 text-sm font-bold mb-2">New Password *</label>
+            <input 
+              type="password" 
+              id="new-password-input" 
+              required
+              minlength="6"
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+              placeholder="Minimum 6 characters"
+            >
+            <p class="text-xs text-gray-500 mt-1">Minimum 6 characters required</p>
+          </div>
+
+          <div class="flex gap-3">
+            <button 
+              type="button"
+              onclick="closePasswordModal()"
+              class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded-lg transition"
+            >
+              Cancel
+            </button>
+            <button 
+              type="submit"
+              class="flex-1 bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg transition"
+            >
+              <i class="fas fa-check mr-2"></i>
+              Update Password
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  
+  app.insertAdjacentHTML('beforeend', modalHTML);
+  document.getElementById('new-password-input').focus();
+}
+
+// Close password modal
+function closePasswordModal() {
+  const modal = document.getElementById('password-modal');
+  if (modal) {
+    modal.remove();
+  }
+}
+
+// Change user password
+async function changeUserPassword(event, userId) {
+  event.preventDefault();
+  
+  const newPassword = document.getElementById('new-password-input').value;
+  
+  if (newPassword.length < 6) {
+    showError('Password must be at least 6 characters');
+    return;
+  }
+  
+  try {
+    showLoading('Updating password...');
+    
+    const response = await axios.post('/api/admin/users/change-password', {
+      user_id: userId,
+      new_password: newPassword
+    });
+    
+    if (response.data.success) {
+      closePasswordModal();
+      showSuccess('Password updated successfully!');
+      setTimeout(() => showAdminPanel(), 1500);
+    } else {
+      showError(response.data.message || 'Failed to update password');
+    }
+  } catch (error) {
+    console.error('Error changing password:', error);
+    showError('Failed to update password. Please try again.');
+  }
+}
+
+// Show delete user confirmation modal
+function showDeleteUserModal(userId, userName) {
+  const app = document.getElementById('app');
+  const modalHTML = `
+    <div id="delete-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onclick="if(event.target.id === 'delete-modal') closeDeleteModal()">
+      <div class="bg-white rounded-lg shadow-xl p-8 max-w-md w-full mx-4" onclick="event.stopPropagation()">
+        <div class="text-center">
+          <div class="text-red-600 text-6xl mb-4">
+            <i class="fas fa-exclamation-triangle"></i>
+          </div>
+          <h2 class="text-2xl font-bold mb-4 text-gray-800">
+            Delete User?
+          </h2>
+          
+          <p class="text-gray-600 mb-2">Are you sure you want to delete:</p>
+          <p class="text-lg font-bold text-gray-900 mb-6">${userName}</p>
+          
+          <div class="bg-yellow-50 border-l-4 border-yellow-500 p-4 mb-6 text-left">
+            <p class="text-yellow-800 text-sm">
+              <i class="fas fa-exclamation-circle mr-2"></i>
+              <strong>Warning:</strong> This action cannot be undone. All projects and data associated with this user will be permanently deleted.
+            </p>
+          </div>
+
+          <div class="flex gap-3">
+            <button 
+              onclick="closeDeleteModal()"
+              class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded-lg transition"
+            >
+              Cancel
+            </button>
+            <button 
+              onclick="deleteUser(${userId})"
+              class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition"
+            >
+              <i class="fas fa-trash mr-2"></i>
+              Delete User
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  app.insertAdjacentHTML('beforeend', modalHTML);
+}
+
+// Close delete modal
+function closeDeleteModal() {
+  const modal = document.getElementById('delete-modal');
+  if (modal) {
+    modal.remove();
+  }
+}
+
+// Delete user
+async function deleteUser(userId) {
+  try {
+    showLoading('Deleting user...');
+    closeDeleteModal();
+    
+    const response = await axios.post('/api/admin/users/delete', {
+      user_id: userId
+    });
+    
+    if (response.data.success) {
+      showSuccess('User deleted successfully!');
+      setTimeout(() => showAdminPanel(), 1500);
+    } else {
+      showError(response.data.message || 'Failed to delete user');
+    }
+  } catch (error) {
+    console.error('Error deleting user:', error);
+    showError('Failed to delete user. Please try again.');
+  }
+}
+
+// Assign PM to OM
+async function assignPMToOM(event) {
+  event.preventDefault();
+  
+  const pmId = parseInt(document.getElementById('assign-pm-id').value);
+  const omId = parseInt(document.getElementById('assign-om-id').value);
+  
+  if (!pmId || !omId) {
+    showError('Please select both PM and OM');
+    return;
+  }
+  
+  try {
+    showLoading('Assigning PM to OM...');
+    
+    const response = await axios.post('/api/admin/assign-pm', {
+      pm_user_id: pmId,
+      om_user_id: omId,
+      assigned_by: state.user.id
+    });
+    
+    if (response.data.success) {
+      showSuccess('PM assigned successfully!');
+      setTimeout(() => showAdminPanel(), 1500);
+    } else {
+      showError(response.data.message || 'Failed to assign PM');
+    }
+  } catch (error) {
+    console.error('Error assigning PM:', error);
+    if (error.response?.data?.message) {
+      showError(error.response.data.message);
+    } else {
+      showError('Failed to assign PM. Please try again.');
+    }
+  }
+}
+
+// Remove OM assignment
+async function removeOMAssignment(pmUserId, omUserId) {
+  if (!confirm('Remove this PM-OM assignment?')) {
+    return;
+  }
+  
+  try {
+    showLoading('Removing assignment...');
+    
+    const response = await axios.post('/api/admin/remove-assignment', {
+      pm_user_id: pmUserId,
+      om_user_id: omUserId
+    });
+    
+    if (response.data.success) {
+      showSuccess('Assignment removed successfully!');
+      setTimeout(() => showAdminPanel(), 1500);
+    } else {
+      showError(response.data.message || 'Failed to remove assignment');
+    }
+  } catch (error) {
+    console.error('Error removing assignment:', error);
+    showError('Failed to remove assignment. Please try again.');
+  }
+}
+
+// Get role badge HTML
+function getRoleBadge(role) {
+  const badges = {
+    'pm': '<span class="px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">Project Manager</span>',
+    'operations_manager': '<span class="px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">Operations Manager</span>',
+    'marketing_manager': '<span class="px-3 py-1 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800">Marketing Manager</span>',
+    'admin': '<span class="px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800">Administrator</span>'
+  };
+  return badges[role] || '<span class="px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-800">Unknown</span>';
 }
 
 // ========================================
