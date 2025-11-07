@@ -229,6 +229,265 @@ app.post('/api/projects/update-progress', async (c) => {
   }
 });
 
+// ========================================
+// ADMIN USER MANAGEMENT ENDPOINTS
+// ========================================
+
+// Get all users (admin only)
+app.get('/api/admin/users', async (c) => {
+  try {
+    const users = await c.env.DB.prepare(`
+      SELECT id, email, name, role, created_at, last_login, last_password_change
+      FROM users
+      ORDER BY role, name
+    `).all();
+
+    return c.json({ success: true, users: users.results || [] });
+  } catch (error) {
+    console.error('Error fetching users:', error);
+    return c.json({ error: 'Failed to fetch users' }, 500);
+  }
+});
+
+// Create new user (admin only)
+app.post('/api/admin/users/create', async (c) => {
+  const { email, name, password, role } = await c.req.json();
+  
+  if (!email || !name || !password || !role) {
+    return c.json({ error: 'All fields are required' }, 400);
+  }
+
+  if (!['pm', 'operations_manager', 'marketing_manager', 'admin'].includes(role)) {
+    return c.json({ error: 'Invalid role' }, 400);
+  }
+
+  try {
+    // Check if user already exists
+    const existing = await c.env.DB.prepare(`
+      SELECT id FROM users WHERE email = ?
+    `).bind(email).first();
+
+    if (existing) {
+      return c.json({ error: 'User with this email already exists' }, 400);
+    }
+
+    // Hash password
+    const passwordHash = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(password)
+    );
+    const hashHex = Array.from(new Uint8Array(passwordHash))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('');
+
+    // Insert new user
+    await c.env.DB.prepare(`
+      INSERT INTO users (email, name, password_hash, role, last_password_change)
+      VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+    `).bind(email, name, hashHex, role).run();
+
+    return c.json({ success: true, message: 'User created successfully' });
+  } catch (error) {
+    console.error('Error creating user:', error);
+    return c.json({ error: 'Failed to create user' }, 500);
+  }
+});
+
+// Update user password (admin only)
+app.post('/api/admin/users/change-password', async (c) => {
+  const { user_id, new_password } = await c.req.json();
+  
+  if (!user_id || !new_password) {
+    return c.json({ error: 'User ID and new password are required' }, 400);
+  }
+
+  try {
+    // Hash new password
+    const passwordHash = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(new_password)
+    );
+    const hashHex = Array.from(new Uint8Array(passwordHash))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('');
+
+    // Update password
+    await c.env.DB.prepare(`
+      UPDATE users 
+      SET password_hash = ?, last_password_change = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).bind(hashHex, user_id).run();
+
+    return c.json({ success: true, message: 'Password updated successfully' });
+  } catch (error) {
+    console.error('Error updating password:', error);
+    return c.json({ error: 'Failed to update password' }, 500);
+  }
+});
+
+// Delete user (admin only)
+app.delete('/api/admin/users/:userId', async (c) => {
+  const userId = parseInt(c.req.param('userId'));
+  
+  if (!userId) {
+    return c.json({ error: 'User ID is required' }, 400);
+  }
+
+  try {
+    // Check if user exists
+    const user = await c.env.DB.prepare(`
+      SELECT id, email FROM users WHERE id = ?
+    `).bind(userId).first();
+
+    if (!user) {
+      return c.json({ error: 'User not found' }, 404);
+    }
+
+    // Delete user (cascade will handle related records)
+    await c.env.DB.prepare(`
+      DELETE FROM users WHERE id = ?
+    `).bind(userId).run();
+
+    return c.json({ success: true, message: 'User deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting user:', error);
+    return c.json({ error: 'Failed to delete user' }, 500);
+  }
+});
+
+// Get all PMs (for assignment dropdown)
+app.get('/api/admin/pms', async (c) => {
+  try {
+    const pms = await c.env.DB.prepare(`
+      SELECT id, email, name
+      FROM users
+      WHERE role = 'pm'
+      ORDER BY name
+    `).all();
+
+    return c.json({ success: true, pms: pms.results || [] });
+  } catch (error) {
+    console.error('Error fetching PMs:', error);
+    return c.json({ error: 'Failed to fetch PMs' }, 500);
+  }
+});
+
+// Get all Operations Managers (for assignment dropdown)
+app.get('/api/admin/oms', async (c) => {
+  try {
+    const oms = await c.env.DB.prepare(`
+      SELECT id, email, name
+      FROM users
+      WHERE role = 'operations_manager'
+      ORDER BY name
+    `).all();
+
+    return c.json({ success: true, oms: oms.results || [] });
+  } catch (error) {
+    console.error('Error fetching OMs:', error);
+    return c.json({ error: 'Failed to fetch OMs' }, 500);
+  }
+});
+
+// Assign PM to Operations Manager
+app.post('/api/admin/assign-pm', async (c) => {
+  const { pm_user_id, om_user_id, assigned_by } = await c.req.json();
+  
+  if (!pm_user_id || !om_user_id) {
+    return c.json({ error: 'PM and OM IDs are required' }, 400);
+  }
+
+  try {
+    // Check if assignment already exists
+    const existing = await c.env.DB.prepare(`
+      SELECT id FROM pm_assignments 
+      WHERE pm_user_id = ? AND om_user_id = ?
+    `).bind(pm_user_id, om_user_id).first();
+
+    if (existing) {
+      return c.json({ error: 'This PM is already assigned to this OM' }, 400);
+    }
+
+    // Create assignment
+    await c.env.DB.prepare(`
+      INSERT INTO pm_assignments (pm_user_id, om_user_id, assigned_by)
+      VALUES (?, ?, ?)
+    `).bind(pm_user_id, om_user_id, assigned_by || null).run();
+
+    return c.json({ success: true, message: 'PM assigned successfully' });
+  } catch (error) {
+    console.error('Error assigning PM:', error);
+    return c.json({ error: 'Failed to assign PM' }, 500);
+  }
+});
+
+// Remove PM assignment
+app.delete('/api/admin/assign-pm/:pmUserId/:omUserId', async (c) => {
+  const pmUserId = parseInt(c.req.param('pmUserId'));
+  const omUserId = parseInt(c.req.param('omUserId'));
+  
+  try {
+    await c.env.DB.prepare(`
+      DELETE FROM pm_assignments 
+      WHERE pm_user_id = ? AND om_user_id = ?
+    `).bind(pmUserId, omUserId).run();
+
+    return c.json({ success: true, message: 'Assignment removed successfully' });
+  } catch (error) {
+    console.error('Error removing assignment:', error);
+    return c.json({ error: 'Failed to remove assignment' }, 500);
+  }
+});
+
+// Get PM assignments for an Operations Manager
+app.get('/api/admin/om-assignments/:omUserId', async (c) => {
+  const omUserId = parseInt(c.req.param('omUserId'));
+  
+  try {
+    const assignments = await c.env.DB.prepare(`
+      SELECT 
+        pa.id,
+        pa.pm_user_id,
+        u.name as pm_name,
+        u.email as pm_email,
+        pa.assigned_at
+      FROM pm_assignments pa
+      JOIN users u ON pa.pm_user_id = u.id
+      WHERE pa.om_user_id = ?
+      ORDER BY u.name
+    `).bind(omUserId).all();
+
+    return c.json({ success: true, assignments: assignments.results || [] });
+  } catch (error) {
+    console.error('Error fetching assignments:', error);
+    return c.json({ error: 'Failed to fetch assignments' }, 500);
+  }
+});
+
+// Get projects for Operations Manager (their assigned PMs' projects)
+app.get('/api/projects/om/:omUserId', async (c) => {
+  const omUserId = parseInt(c.req.param('omUserId'));
+  
+  try {
+    const projects = await c.env.DB.prepare(`
+      SELECT 
+        p.*,
+        u.name as pm_name,
+        u.email as pm_email
+      FROM projects p
+      JOIN users u ON p.user_id = u.id
+      JOIN pm_assignments pa ON pa.pm_user_id = p.user_id
+      WHERE pa.om_user_id = ?
+      ORDER BY p.updated_at DESC
+    `).bind(omUserId).all();
+
+    return c.json({ success: true, projects: projects.results || [] });
+  } catch (error) {
+    console.error('Error fetching OM projects:', error);
+    return c.json({ error: 'Failed to fetch projects' }, 500);
+  }
+});
+
 // Create new session
 app.post('/api/session/create', async (c) => {
   const { consultant_name, consultant_email } = await c.req.json();

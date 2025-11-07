@@ -54,3 +54,21 @@ export interface ValidationResult {
   feedback: string;
   suggestions?: string[];
 }
+
+export interface User {
+  id: number;
+  email: string;
+  name: string;
+  role: 'pm' | 'operations_manager' | 'marketing_manager' | 'admin';
+  created_at: string;
+  last_login: string | null;
+  last_password_change: string | null;
+}
+
+export interface PMAssignment {
+  id: number;
+  pm_user_id: number;
+  om_user_id: number;
+  assigned_at: string;
+  assigned_by: number | null;
+}
