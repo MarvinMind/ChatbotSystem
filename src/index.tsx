@@ -355,6 +355,36 @@ app.delete('/api/admin/users/:userId', async (c) => {
   }
 });
 
+// Delete user (POST version for frontend compatibility)
+app.post('/api/admin/users/delete', async (c) => {
+  const { user_id } = await c.req.json();
+  
+  if (!user_id) {
+    return c.json({ error: 'User ID is required' }, 400);
+  }
+
+  try {
+    // Check if user exists
+    const user = await c.env.DB.prepare(`
+      SELECT id, email FROM users WHERE id = ?
+    `).bind(user_id).first();
+
+    if (!user) {
+      return c.json({ error: 'User not found' }, 404);
+    }
+
+    // Delete user (cascade will handle related records)
+    await c.env.DB.prepare(`
+      DELETE FROM users WHERE id = ?
+    `).bind(user_id).run();
+
+    return c.json({ success: true, message: 'User deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting user:', error);
+    return c.json({ error: 'Failed to delete user' }, 500);
+  }
+});
+
 // Get all PMs (for assignment dropdown)
 app.get('/api/admin/pms', async (c) => {
   try {
@@ -439,6 +469,27 @@ app.delete('/api/admin/assign-pm/:pmUserId/:omUserId', async (c) => {
   }
 });
 
+// Remove PM assignment (POST version for frontend compatibility)
+app.post('/api/admin/remove-assignment', async (c) => {
+  const { pm_user_id, om_user_id } = await c.req.json();
+  
+  if (!pm_user_id || !om_user_id) {
+    return c.json({ error: 'PM and OM IDs are required' }, 400);
+  }
+  
+  try {
+    await c.env.DB.prepare(`
+      DELETE FROM pm_assignments 
+      WHERE pm_user_id = ? AND om_user_id = ?
+    `).bind(pm_user_id, om_user_id).run();
+
+    return c.json({ success: true, message: 'Assignment removed successfully' });
+  } catch (error) {
+    console.error('Error removing assignment:', error);
+    return c.json({ error: 'Failed to remove assignment' }, 500);
+  }
+});
+
 // Get PM assignments for an Operations Manager
 app.get('/api/admin/om-assignments/:omUserId', async (c) => {
   const omUserId = parseInt(c.req.param('omUserId'));
@@ -461,6 +512,32 @@ app.get('/api/admin/om-assignments/:omUserId', async (c) => {
   } catch (error) {
     console.error('Error fetching assignments:', error);
     return c.json({ error: 'Failed to fetch assignments' }, 500);
+  }
+});
+
+// Get all PM-OM assignments (for admin panel)
+app.get('/api/admin/pm-assignments', async (c) => {
+  try {
+    const assignments = await c.env.DB.prepare(`
+      SELECT 
+        pa.id,
+        pa.pm_user_id,
+        pa.om_user_id,
+        pa.assigned_at,
+        pm_user.name as pm_name,
+        pm_user.email as pm_email,
+        om_user.name as om_name,
+        om_user.email as om_email
+      FROM pm_assignments pa
+      JOIN users pm_user ON pa.pm_user_id = pm_user.id
+      JOIN users om_user ON pa.om_user_id = om_user.id
+      ORDER BY pa.assigned_at DESC
+    `).all();
+
+    return c.json({ success: true, assignments: assignments.results || [] });
+  } catch (error) {
+    console.error('Error fetching PM assignments:', error);
+    return c.json({ error: 'Failed to fetch PM assignments' }, 500);
   }
 });
 
