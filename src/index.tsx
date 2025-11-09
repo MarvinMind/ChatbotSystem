@@ -254,11 +254,11 @@ app.post('/api/admin/users/create', async (c) => {
   const { email, name, password, role } = await c.req.json();
   
   if (!email || !name || !password || !role) {
-    return c.json({ success: false, message: 'All fields are required' }, 400);
+    return c.json({ success: false, message: 'All fields are required' }, 200);
   }
 
   if (!['pm', 'operations_manager', 'marketing_manager', 'admin'].includes(role)) {
-    return c.json({ success: false, message: 'Invalid role' }, 400);
+    return c.json({ success: false, message: 'Invalid role' }, 200);
   }
 
   try {
@@ -268,7 +268,7 @@ app.post('/api/admin/users/create', async (c) => {
     `).bind(email).first();
 
     if (existing) {
-      return c.json({ success: false, message: 'User with this email already exists' }, 400);
+      return c.json({ success: false, message: 'User with this email already exists' }, 200);
     }
 
     // Hash password
@@ -298,7 +298,7 @@ app.post('/api/admin/users/change-password', async (c) => {
   const { user_id, new_password } = await c.req.json();
   
   if (!user_id || !new_password) {
-    return c.json({ success: false, message: 'User ID and new password are required' }, 400);
+    return c.json({ success: false, message: 'User ID and new password are required' }, 200);
   }
 
   try {
@@ -360,7 +360,7 @@ app.post('/api/admin/users/delete', async (c) => {
   const { user_id } = await c.req.json();
   
   if (!user_id) {
-    return c.json({ success: false, message: 'User ID is required' }, 400);
+    return c.json({ success: false, message: 'User ID is required' }, 200);
   }
 
   try {
@@ -370,7 +370,7 @@ app.post('/api/admin/users/delete', async (c) => {
     `).bind(user_id).first();
 
     if (!user) {
-      return c.json({ success: false, message: 'User not found' }, 404);
+      return c.json({ success: false, message: 'User not found' }, 200);
     }
 
     // Delete user (cascade will handle related records)
@@ -424,7 +424,7 @@ app.post('/api/admin/assign-pm', async (c) => {
   const { pm_user_id, om_user_id, assigned_by } = await c.req.json();
   
   if (!pm_user_id || !om_user_id) {
-    return c.json({ success: false, message: 'PM and OM IDs are required' }, 400);
+    return c.json({ success: false, message: 'PM and OM IDs are required' }, 200);
   }
 
   try {
@@ -435,7 +435,7 @@ app.post('/api/admin/assign-pm', async (c) => {
     `).bind(pm_user_id, om_user_id).first();
 
     if (existing) {
-      return c.json({ success: false, message: 'This PM is already assigned to this OM' }, 400);
+      return c.json({ success: false, message: 'This PM is already assigned to this OM' }, 200);
     }
 
     // Create assignment
@@ -474,7 +474,7 @@ app.post('/api/admin/remove-assignment', async (c) => {
   const { pm_user_id, om_user_id } = await c.req.json();
   
   if (!pm_user_id || !om_user_id) {
-    return c.json({ success: false, message: 'PM and OM IDs are required' }, 400);
+    return c.json({ success: false, message: 'PM and OM IDs are required' }, 200);
   }
   
   try {

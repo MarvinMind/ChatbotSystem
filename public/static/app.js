@@ -1338,7 +1338,14 @@ async function changeUserPassword(event, userId) {
     }
   } catch (error) {
     console.error('Error changing password:', error);
-    showError('Failed to update password. Please try again.');
+    // Check if it's an HTTP error with a response
+    if (error.response?.data?.success === false) {
+      showError(error.response.data.message);
+    } else if (error.response?.data?.message) {
+      showError(error.response.data.message);
+    } else {
+      showError('Failed to update password. Please try again.');
+    }
   }
 }
 
@@ -1448,7 +1455,10 @@ async function assignPMToOM(event) {
     }
   } catch (error) {
     console.error('Error assigning PM:', error);
-    if (error.response?.data?.message) {
+    // Check if it's an HTTP error with a response
+    if (error.response?.data?.success === false) {
+      showError(error.response.data.message);
+    } else if (error.response?.data?.message) {
       showError(error.response.data.message);
     } else {
       showError('Failed to assign PM. Please try again.');
@@ -1478,7 +1488,14 @@ async function removeOMAssignment(pmUserId, omUserId) {
     }
   } catch (error) {
     console.error('Error removing assignment:', error);
-    showError('Failed to remove assignment. Please try again.');
+    // Check if it's an HTTP error with a response
+    if (error.response?.data?.success === false) {
+      showError(error.response.data.message);
+    } else if (error.response?.data?.message) {
+      showError(error.response.data.message);
+    } else {
+      showError('Failed to remove assignment. Please try again.');
+    }
   }
 }
 
