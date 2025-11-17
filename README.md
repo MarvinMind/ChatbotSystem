@@ -26,7 +26,7 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 
 - **Production**: https://renoir-casestudy-system.pages.dev/
 - **Development**: https://3000-is3x1akuhowq2gjdmerbl-dfc00ec5.sandbox.novita.ai
-- **Latest Deployment**: https://ac107c46.renoir-casestudy-system.pages.dev
+- **Latest Deployment**: https://b7b2f448.renoir-casestudy-system.pages.dev (2025-11-17)
 - **GitHub**: https://github.com/RenoirGroup/ChatbotSystem
 
 ## Data Architecture
@@ -79,12 +79,14 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 
 ## The 5 Interview Sections (21 Questions)
 
-### Section 1: Client & Context (5 questions)
-- Client name and legal structure
-- Client research (auto-populated from web)
-- Why this client needed Renoir
-- Baseline state and pain points
-- Gap-to-Potential / Must-Win target
+### Section 1: Client & Contact Foundation (5 questions)
+- Q1: Client legal name
+- Q1.2: **Country dropdown** (195 countries, searchable)
+- Q1.3: **Industry & Sector cascading dropdown** (15 industries → dynamic sectors)
+- Q2: Client background (auto-populated from web research)
+- Q3: Project owner contact information
+- Q4: Client decision maker
+- Q5: Additional team members
 
 ### Section 2: The "Why" - Problem & Opportunity (4 questions)
 - Specific business problem to solve
@@ -101,15 +103,16 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 - Renoir methodology applied (cadence, coaching, governance)
 - Daily consultant activities
 
-### Section 4: The "What" - Results & Impact (4 questions)
-- Primary KPI results with percentages
-- Financial ROI and calculations
-- Specific examples of behavioral/process changes
-- Client testimonials and quotes
+### Section 4: The "What" - Results & Impact (3 questions)
+- Q1: **Headline Numbers** - Requires BOTH percentage AND dollar amounts (e.g., "15% cost reduction (US$3M annual savings)")
+- Q2: Reference letter approval status with template placeholder
+- Q3: Client quotes after receiving reference letter
 
-### Section 5: Wrap-up & Approvals (2 questions)
-- Approval status and confidentiality constraints
-- Key contacts and reviewers
+### Section 5: The Wrap-up (4 upload questions)
+- Q1: Upload Client Presentation Pitch (before commitment) - **Required (warning only)**
+- Q2: Upload Final Analysis presentation - **Required (warning only)**
+- Q3: Upload Signed Reference Letter - **Required (warning only)**
+- Q4: Upload other relevant documents - Optional
 
 ## AI Validation System
 
@@ -376,6 +379,9 @@ webapp/
 
 ### Configuration
 - `GET /api/phases` - Get sections configuration
+- `GET /api/countries` - Get full country list (195 countries)
+- `GET /api/industries` - Get industry list (15 industries)
+- `GET /api/sectors/:industry` - Get sectors for specific industry
 
 ## Features Completed
 
@@ -386,10 +392,13 @@ webapp/
 ✅ Session creation and management
 ✅ **5-section structured interview** (21 questions)
 ✅ **Dynamic MAT questions** (2-10 MATs based on user input)
+✅ **Country dropdown** with 195 countries (Q1.2)
+✅ **Industry & Sector cascading dropdowns** with 15 industries (Q1.3)
 ✅ Question configuration with validation rules
 ✅ Rule-based validation (length, numbers, percentages, financial data)
 ✅ AI-powered validation using OpenAI
 ✅ File upload to Cloudflare R2
+✅ **Warning-only file validation** - Recommended uploads show warnings but don't block submission
 ✅ Progress saving and session resumption
 ✅ **Save & Exit functionality** to return to dashboard
 ✅ Section navigation (forward, backward, jump)
@@ -446,6 +455,52 @@ webapp/
 
 For detailed testing guide, see `TESTING_DRAFT_GENERATION.md`
 
+## Recent Updates
+
+### Marketing Feedback Implementation (2025-11-17)
+
+**Changes Requested by Marketing Team**:
+
+**Section 1 Updates:**
+1. ✅ Added Q1.2: Country dropdown with full 195-country list (ISO 3166-1)
+2. ✅ Added Q1.3: Industry & Sector cascading dropdown
+   - 15 standard industries
+   - Dynamic sector loading based on selected industry
+   - Industries include: Manufacturing, Healthcare, Mining & Resources, Financial Services, etc.
+3. ✅ Renumbered remaining questions to Q2-Q5
+
+**Section 4 Updates:**
+1. ✅ Q1: Updated to require BOTH percentage AND dollar amounts
+   - Example format: "15% cost reduction (US$3M annual savings)"
+2. ✅ Q2: Added reference letter template placeholder text
+
+**Section 5 Updates:**
+1. ✅ Split single upload question into 4 separate uploads:
+   - Upload Client Presentation Pitch - Required (warning only)
+   - Upload Final Analysis presentation - Required (warning only)  
+   - Upload Signed Reference Letter - Required (warning only)
+   - Upload other relevant documents - Optional
+2. ✅ Implemented warning-only validation:
+   - Shows yellow warning banner if recommended files missing
+   - Allows submission with confirmation dialog
+   - Doesn't block draft generation
+
+**Technical Implementation:**
+- Created `src/countryData.ts` with 195 countries
+- Created `src/industryData.ts` with industry-sector mapping
+- Added 3 new API endpoints: `/api/countries`, `/api/industries`, `/api/sectors/:industry`
+- Added `handleIndustryChange()` function for cascading dropdown behavior
+- Enhanced validation logic to support `warningOnly` flag for file uploads
+- Updated question rendering to handle `select` and `cascading-select` types
+
+**Testing Results:**
+- ✅ All API endpoints responding correctly
+- ✅ Country dropdown loads 195 countries
+- ✅ Industry dropdown loads 15 industries
+- ✅ Sector dropdown updates dynamically
+- ✅ Warning-only file validation working as expected
+- ✅ Deployed to production successfully
+
 ## Deployment Status
 
 - **Platform**: Cloudflare Pages
@@ -455,7 +510,7 @@ For detailed testing guide, see `TESTING_DRAFT_GENERATION.md`
 - **Tables**: 9 tables (users, projects, sessions, responses, drafts, uploaded_files, etc.)
 - **Environment Variables**: ✅ OPENAI_API_KEY, RESEND_API_KEY, MARKETING_EMAIL configured
 - **Default Admin**: keith.symondson@renoirgroup.com (Password: admin123)
-- **Last Deployed**: 2025-11-03
+- **Last Deployed**: 2025-11-17 (Marketing feedback update - country/industry dropdowns, Section 4/5 restructure)
 
 ## Default Admin Account
 
