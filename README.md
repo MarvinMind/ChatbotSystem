@@ -26,7 +26,7 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 
 - **Production**: https://renoir-casestudy-system.pages.dev/
 - **Development**: https://3000-is3x1akuhowq2gjdmerbl-dfc00ec5.sandbox.novita.ai
-- **Latest Deployment**: https://b7b2f448.renoir-casestudy-system.pages.dev (2025-11-17)
+- **Latest Deployment**: https://f1bb1078.renoir-casestudy-system.pages.dev (2025-11-17 - Hotfix)
 - **GitHub**: https://github.com/RenoirGroup/ChatbotSystem
 
 ## Data Architecture
@@ -501,6 +501,45 @@ For detailed testing guide, see `TESTING_DRAFT_GENERATION.md`
 - ✅ Warning-only file validation working as expected
 - ✅ Deployed to production successfully
 
+### Hotfix - Question Numbering and Industry Split (2025-11-17)
+
+**Issues Fixed:**
+
+1. **Question Numbering Corrected**:
+   - Fixed broken numbering in Section 1 (was: 1, 1.2, 1.3, 2, 3, 4, 5)
+   - Now correctly numbered: 1, 2, 3, 4, 5, 6, 7
+
+2. **Industry/Sector Separation**:
+   - Split "Mining & Resources" into two separate industries:
+     - **"Oil & Gas and Petrochemicals"** with sectors:
+       - Upstream (Exploration & Production)
+       - Midstream (Transportation & Storage)
+       - Downstream (Refining & Marketing)
+       - Petrochemicals
+       - LNG Operations
+       - Offshore Operations
+     - **"Mining"** with sectors:
+       - Underground Coal
+       - Opencast Coal
+       - Gold
+       - Nickel
+       - Iron Ore
+       - Copper
+       - Precious Metals (Silver, Platinum)
+       - Mineral Processing
+       - Quarrying & Aggregates
+
+3. **Q4 Auto-Research Fixed**:
+   - Increased wait time from 1.2s to 1.5s for screen refresh
+   - Added retry logic if Q4 (client_context) not found initially
+   - Updated comments to reflect Q4 (not Q2) for auto-research trigger
+   - Now correctly triggers after Q1 completion despite Q2 and Q3 additions
+
+**Technical Changes:**
+- Updated `src/questions.ts` with corrected question numbering
+- Modified `src/industryData.ts` to split industries
+- Enhanced `public/static/app.js` with `performClientResearch()` helper and retry logic
+
 ## Deployment Status
 
 - **Platform**: Cloudflare Pages
@@ -510,7 +549,7 @@ For detailed testing guide, see `TESTING_DRAFT_GENERATION.md`
 - **Tables**: 9 tables (users, projects, sessions, responses, drafts, uploaded_files, etc.)
 - **Environment Variables**: ✅ OPENAI_API_KEY, RESEND_API_KEY, MARKETING_EMAIL configured
 - **Default Admin**: keith.symondson@renoirgroup.com (Password: admin123)
-- **Last Deployed**: 2025-11-17 (Marketing feedback update - country/industry dropdowns, Section 4/5 restructure)
+- **Last Deployed**: 2025-11-17 (Hotfix: Question numbering, Oil&Gas/Mining split, Q4 auto-research)
 
 ## Default Admin Account
 
