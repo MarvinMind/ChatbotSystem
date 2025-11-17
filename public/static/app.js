@@ -7,7 +7,10 @@ let state = {
   phases: [],
   responses: {},
   files: [],
-  projects: [] // User's projects (PM) or all projects (Admin)
+  projects: [], // User's projects (PM) or all projects (Admin)
+  countries: [], // Country list for dropdown
+  industries: [], // Industry list for dropdown
+  sectorsMap: {} // Cached sectors by industry
 };
 
 // Initialize application
@@ -16,6 +19,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Load phases configuration
     const phasesResponse = await axios.get('/api/phases');
     state.phases = phasesResponse.data.phases;
+
+    // Load countries and industries data
+    const countriesResponse = await axios.get('/api/countries');
+    state.countries = countriesResponse.data.countries || [];
+    
+    const industriesResponse = await axios.get('/api/industries');
+    state.industries = industriesResponse.data.industries || [];
 
     // Check if user is logged in
     const savedUser = localStorage.getItem('case_study_user');
@@ -1814,6 +1824,48 @@ function renderTextQuestion(question, index, response) {
         onchange="handleMatCountChange()"
       >
     `;
+  } else if (question.type === 'select') {
+    // Determine options source
+    let options = [];
+    if (question.id === 'project_country') {
+      options = state.countries;
+    } else if (question.id === 'client_industry') {
+      options = state.industries;
+    } else {
+      options = question.options || [];
+    }
+    
+    inputHtml = `
+      <select 
+        id="${question.id}"
+        class="${inputClass}"
+        ${question.id === 'client_industry' ? 'onchange="handleIndustryChange()"' : ''}
+      >
+        <option value="">${question.placeholder || 'Select an option...'}</option>
+        ${options.map(opt => `<option value="${opt}" ${answer === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+      </select>
+    `;
+  } else if (question.type === 'cascading-select') {
+    // For cascading selects (like sector based on industry)
+    const dependsOnValue = state.responses[question.dependsOn]?.answer || '';
+    let options = [];
+    
+    if (question.id === 'client_sector' && dependsOnValue) {
+      // Load sectors for selected industry
+      options = state.sectorsMap[dependsOnValue] || [];
+    }
+    
+    const disabled = !dependsOnValue ? 'disabled' : '';
+    inputHtml = `
+      <select 
+        id="${question.id}"
+        class="${inputClass}"
+        ${disabled}
+      >
+        <option value="">${!dependsOnValue ? 'Select industry first...' : (question.placeholder || 'Select an option...')}</option>
+        ${options.map(opt => `<option value="${opt}" ${answer === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+      </select>
+    `;
   } else {
     inputHtml = `
       <input 
@@ -1887,10 +1939,25 @@ function renderFileUploadQuestion(question, index) {
     filesHtml += '</ul></div>';
   }
   
+  // Show warning if required (warning only) and no files uploaded
+  let warningHtml = '';
+  if (question.required && question.warningOnly && sessionFiles.length === 0) {
+    warningHtml = `
+      <div class="mt-4 bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded">
+        <p class="text-yellow-800 text-sm">
+          <i class="fas fa-exclamation-triangle mr-2"></i>
+          <strong>Recommended:</strong> This document is highly recommended but not mandatory. You can still submit without it.
+        </p>
+      </div>
+    `;
+  }
+  
   return `
     <div class="question-card question-complete">
       <h3 class="text-lg font-semibold text-gray-800 mb-3">
         ${index + 1}. ${question.text}
+        ${question.required && question.warningOnly ? '<span class="text-yellow-600 text-sm ml-2">(Recommended)</span>' : ''}
+        ${question.required && !question.warningOnly ? '<span class="text-red-600 text-sm ml-2">*</span>' : ''}
       </h3>
       
       <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
@@ -1913,6 +1980,7 @@ function renderFileUploadQuestion(question, index) {
       </div>
       
       ${filesHtml}
+      ${warningHtml}
       
       <div id="upload-status-${question.id}" class="mt-3"></div>
     </div>
@@ -2129,6 +2197,52 @@ async function triggerClientResearch(clientName) {
       }
     }
   }, 1200); // Wait for screen refresh
+}
+
+// Handle industry change for cascading sector dropdown
+async function handleIndustryChange() {
+  const industrySelect = document.getElementById('client_industry');
+  const sectorSelect = document.getElementById('client_sector');
+  
+  if (!industrySelect || !sectorSelect) {
+    console.error('Industry or sector select not found');
+    return;
+  }
+  
+  const selectedIndustry = industrySelect.value;
+  
+  if (!selectedIndustry) {
+    // Reset sector dropdown if no industry selected
+    sectorSelect.innerHTML = '<option value="">Select industry first...</option>';
+    sectorSelect.disabled = true;
+    return;
+  }
+  
+  try {
+    // Fetch sectors for the selected industry
+    const response = await axios.get(`/api/sectors/${encodeURIComponent(selectedIndustry)}`);
+    const sectors = response.data.sectors || [];
+    
+    // Cache sectors in state
+    state.sectorsMap[selectedIndustry] = sectors;
+    
+    // Update sector dropdown
+    sectorSelect.disabled = false;
+    sectorSelect.innerHTML = `
+      <option value="">Select sector...</option>
+      ${sectors.map(sector => `<option value="${sector}">${sector}</option>`).join('')}
+    `;
+    
+    // If there was a previously saved sector value, restore it
+    const savedSector = state.responses['client_sector']?.answer;
+    if (savedSector && sectors.includes(savedSector)) {
+      sectorSelect.value = savedSector;
+    }
+  } catch (error) {
+    console.error('Error fetching sectors:', error);
+    sectorSelect.innerHTML = '<option value="">Error loading sectors</option>';
+    sectorSelect.disabled = true;
+  }
 }
 
 // Validate and complete response
@@ -2358,28 +2472,56 @@ async function saveAndExit() {
 async function generateDraft() {
   // Check if all required questions are completed
   let incompleteQuestions = [];
+  let warningOnlyQuestions = [];
   
   for (let phaseData of state.phases) {
     const questions = getQuestionsForPhase(phaseData);
     for (let question of questions) {
       if (question.required) {
         const response = state.responses[question.id];
-        // Check if question needs AI validation and isn't complete
-        if (question.validationRules.aiValidation && !response?.is_complete) {
-          incompleteQuestions.push(`Section ${phaseData.id}, Q: "${question.text.substring(0, 50)}..."`);
-        }
-        // Check if question has no answer at all
-        if (!response?.answer || response.answer.trim().length === 0) {
-          incompleteQuestions.push(`Section ${phaseData.id}, Q: "${question.text.substring(0, 50)}..."`);
+        
+        // For file upload questions, check if files are uploaded
+        if (question.type === 'file') {
+          const sessionFiles = state.files.filter(f => f.phase === phaseData.id);
+          
+          // If no files uploaded for this required file question
+          if (sessionFiles.length === 0) {
+            if (question.warningOnly) {
+              // Warning only - add to warnings list but don't block
+              warningOnlyQuestions.push(`Section ${phaseData.id}, Q: "${question.text.substring(0, 50)}..."`);
+            } else {
+              // Hard requirement - block submission
+              incompleteQuestions.push(`Section ${phaseData.id}, Q: "${question.text.substring(0, 50)}..."`);
+            }
+          }
+        } else {
+          // For non-file questions
+          // Check if question needs AI validation and isn't complete
+          if (question.validationRules.aiValidation && !response?.is_complete) {
+            incompleteQuestions.push(`Section ${phaseData.id}, Q: "${question.text.substring(0, 50)}..."`);
+          }
+          // Check if question has no answer at all
+          if (!response?.answer || response.answer.trim().length === 0) {
+            incompleteQuestions.push(`Section ${phaseData.id}, Q: "${question.text.substring(0, 50)}..."`);
+          }
         }
       }
     }
   }
   
+  // Block if there are hard requirements not met
   if (incompleteQuestions.length > 0) {
     const message = `Please complete and validate all required questions before generating the draft:\n\n${incompleteQuestions.slice(0, 5).join('\n')}${incompleteQuestions.length > 5 ? `\n\n... and ${incompleteQuestions.length - 5} more questions` : ''}`;
     alert(message);
     return;
+  }
+  
+  // Show warnings but allow submission
+  if (warningOnlyQuestions.length > 0) {
+    const warningMessage = `WARNING: The following documents are missing but you can still proceed:\n\n${warningOnlyQuestions.slice(0, 5).join('\n')}${warningOnlyQuestions.length > 5 ? `\n\n... and ${warningOnlyQuestions.length - 5} more documents` : ''}\n\nDo you want to continue without these documents?`;
+    if (!confirm(warningMessage)) {
+      return;
+    }
   }
   
   if (!confirm('All required questions are complete. Generate draft case study now?')) {
