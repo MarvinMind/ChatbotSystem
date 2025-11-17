@@ -2,8 +2,11 @@ export interface Question {
   id: string;
   text: string;
   placeholder?: string;
-  type: 'text' | 'textarea' | 'file' | 'number';
+  type: 'text' | 'textarea' | 'file' | 'number' | 'select' | 'cascading-select';
   required: boolean;
+  options?: string[]; // For select dropdowns
+  dependsOn?: string; // For cascading selects
+  warningOnly?: boolean; // For non-blocking required fields
   validationRules: {
     minLength?: number;
     requiresNumbers?: boolean;
@@ -31,7 +34,7 @@ export const phases: Phase[] = [
     questions: [
       {
         id: "client_legal_name",
-        text: "What is the complete legal name and business unit designation of your client?",
+        text: "1. What is the complete legal name and business unit designation of your client?",
         placeholder: "e.g., Acme Manufacturing Ltd. (Acme Corp - European Operations Division)",
         type: "text",
         required: true,
@@ -41,8 +44,42 @@ export const phases: Phase[] = [
         }
       },
       {
+        id: "project_country",
+        text: "1.2. In which Country is the Project located?",
+        placeholder: "Select country or start typing to search...",
+        type: "select",
+        required: true,
+        options: [], // Will be populated from countryData.ts
+        validationRules: {
+          aiValidation: false
+        }
+      },
+      {
+        id: "client_industry",
+        text: "1.3. In which Industry and Sector does the Client operate?",
+        placeholder: "Select industry...",
+        type: "select",
+        required: true,
+        options: [], // Will be populated from industryData.ts
+        validationRules: {
+          aiValidation: false
+        }
+      },
+      {
+        id: "client_sector",
+        text: "Please select the specific Sector:",
+        placeholder: "Select sector (choose industry first)...",
+        type: "cascading-select",
+        required: true,
+        dependsOn: "client_industry",
+        options: [], // Will be dynamically populated based on industry
+        validationRules: {
+          aiValidation: false
+        }
+      },
+      {
         id: "client_context",
-        text: "I've tried to find some info on your client to save you some time, but please review and make any adjustments needed.",
+        text: "2. I've tried to find some info on your client to save you some time, but please review and make any adjustments needed.",
         placeholder: "The system will auto-populate with publicly available information about your client. Please review, edit, and add any missing details...",
         type: "textarea",
         required: true,
@@ -54,7 +91,7 @@ export const phases: Phase[] = [
       },
       {
         id: "why_renoir_context",
-        text: "Please walk me through why [Client Name] decided to use Renoir for this engagement. What was happening in the organisation?",
+        text: "3. Please walk me through why [Client Name] decided to use Renoir for this engagement. What was happening in the organisation?",
         placeholder: "Describe the organizational challenges, market pressures, internal issues, and why Renoir was selected...",
         type: "textarea",
         required: true,
@@ -66,7 +103,7 @@ export const phases: Phase[] = [
       },
       {
         id: "project_timeline",
-        text: "Project Timeline: What was the total project duration (after the Analysis), and how many weeks were for 'Focus Process' vs. 'Implementation'?",
+        text: "4. Project Timeline: What was the total project duration (after the Analysis), and how many weeks were for 'Focus Process' vs. 'Implementation'?",
         placeholder: "e.g., Total: 18 months. Focus Process: 8 weeks. Implementation: 14 months...",
         type: "textarea",
         required: true,
@@ -78,7 +115,7 @@ export const phases: Phase[] = [
       },
       {
         id: "team_structure",
-        text: "The Team: What was the Renoir team structure (e.g., '1 PM, 2 Consultants'), and how big was the full-time client Taskforce?",
+        text: "5. The Team: What was the Renoir team structure (e.g., '1 PM, 2 Consultants'), and how big was the full-time client Taskforce?",
         placeholder: "e.g., Renoir: 1 Project Manager, 3 Consultants. Client Taskforce: 8 full-time staff...",
         type: "textarea",
         required: true,
@@ -207,8 +244,8 @@ export const phases: Phase[] = [
     questions: [
       {
         id: "headline_numbers",
-        text: "Headline Numbers: Give me the 3-5 biggest, most impressive headline KPIs you achieved (e.g., '15% cost reduction,' '38% delay reduction,' 'US$3M annual savings').",
-        placeholder: "e.g., 1) 18% operational cost reduction, 2) £2.8M annual savings, 3) 45% improvement in on-time delivery, 4) 28% reduction in defects...",
+        text: "1. Headline Numbers: Give me the 3-5 biggest, most impressive headline KPIs you achieved. Please express as BOTH percentage AND dollar amounts (e.g., '15% cost reduction (US$3M annual savings)', '38% productivity increase (£1.2M additional revenue)').",
+        placeholder: "e.g., 1) 18% operational cost reduction (£2.8M annual savings), 2) 45% improvement in on-time delivery (£500K penalty avoidance), 3) 28% reduction in defects ($400K quality cost savings)...",
         type: "textarea",
         required: true,
         validationRules: {
@@ -221,7 +258,7 @@ export const phases: Phase[] = [
       },
       {
         id: "client_champion",
-        text: "Our Champion: Who at the client is our champion? Who is the best person to ask for a positive quote? If you have that quote, please provide it.",
+        text: "3. Upon receiving the signed Client Reference Letter, what are the best Client quotes we can collect for future marketing use?",
         placeholder: "e.g., John Smith, Operations Director. Quote: 'Renoir helped us achieve results we didn't think were possible. The 18% cost reduction exceeded our expectations.'",
         type: "textarea",
         required: true,
@@ -233,8 +270,8 @@ export const phases: Phase[] = [
       },
       {
         id: "approval_status",
-        text: "Approval Status: What's the status on the case study approval? Who is the exact person we need to contact to get the final sign-off for their logo and the results?",
-        placeholder: "e.g., Status: Pending approval. Contact: Jane Doe, Head of Marketing, jane.doe@client.com, +44 123 456 7890...",
+        text: "2. Approval Status: What's the status on the Client Reference Letter with case study approval? Who is the exact person you need to contact to get the final sign-off for the client reference letter, their logo use and the results?\n\n[Reference letter template - link to be added]",
+        placeholder: "e.g., Status: Pending approval. Contact: Jane Doe, Head of Marketing, jane.doe@client.com, +44 123 456 7890. Need to follow up next week...",
         type: "textarea",
         required: true,
         validationRules: {
@@ -275,8 +312,38 @@ export const phases: Phase[] = [
         }
       },
       {
+        id: "pitch_presentation",
+        text: "1. Upload the Client Presentation Pitch (before they committed)",
+        type: "file",
+        required: true,
+        warningOnly: true,
+        validationRules: {
+          aiValidation: false
+        }
+      },
+      {
+        id: "final_analysis",
+        text: "2. Upload the Final Analysis presentation",
+        type: "file",
+        required: true,
+        warningOnly: true,
+        validationRules: {
+          aiValidation: false
+        }
+      },
+      {
+        id: "reference_letter",
+        text: "3. Upload the signed Reference Letter",
+        type: "file",
+        required: true,
+        warningOnly: true,
+        validationRules: {
+          aiValidation: false
+        }
+      },
+      {
         id: "supporting_documents",
-        text: "Upload any relevant documents (presentations, reports, charts, client testimonials, photos, etc.)",
+        text: "4. Upload any other relevant documents (important presentations, reports, charts, photos)",
         type: "file",
         required: false,
         validationRules: {

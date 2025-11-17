@@ -1066,6 +1066,29 @@ app.get('/api/phases', (c) => {
   return c.json({ success: true, phases });
 });
 
+// Get countries list
+app.get('/api/countries', async (c) => {
+  // Import countries dynamically
+  const { countries } = await import('./countryData');
+  return c.json({ success: true, countries });
+});
+
+// Get industries list
+app.get('/api/industries', async (c) => {
+  // Import industries dynamically
+  const { industries } = await import('./industryData');
+  return c.json({ success: true, industries });
+});
+
+// Get sectors for a specific industry
+app.get('/api/sectors/:industry', async (c) => {
+  const industry = c.req.param('industry');
+  // Import function dynamically
+  const { getSectorsForIndustry } = await import('./industryData');
+  const sectors = getSectorsForIndustry(industry);
+  return c.json({ success: true, sectors });
+});
+
 // ========================================
 // HELPER FUNCTIONS
 // ========================================
