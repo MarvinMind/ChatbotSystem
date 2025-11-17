@@ -26,7 +26,7 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 
 - **Production**: https://renoir-casestudy-system.pages.dev/
 - **Development**: https://3000-is3x1akuhowq2gjdmerbl-dfc00ec5.sandbox.novita.ai
-- **Latest Deployment**: https://f1bb1078.renoir-casestudy-system.pages.dev (2025-11-17 - Hotfix)
+- **Latest Deployment**: https://6a937226.renoir-casestudy-system.pages.dev (2025-11-17 - Numbering Fix)
 - **GitHub**: https://github.com/RenoirGroup/ChatbotSystem
 
 ## Data Architecture
@@ -540,6 +540,22 @@ For detailed testing guide, see `TESTING_DRAFT_GENERATION.md`
 - Modified `src/industryData.ts` to split industries
 - Enhanced `public/static/app.js` with `performClientResearch()` helper and retry logic
 
+### Final Fix - Question Numbering (2025-11-17)
+
+**Issue**: Questions showing double numbering (e.g., "1. 1. Question", "2. 2. Question")
+
+**Root Cause**: 
+- Frontend automatically adds `${index + 1}.` before each question text
+- Question texts in `questions.ts` also had manual numbering ("1. ", "2. ", etc.)
+- This caused double numbering to display
+
+**Solution**:
+- Removed all manual numbering from question texts in `src/questions.ts`
+- Frontend now handles all numbering automatically
+- Fixed Section 4 question order (was incorrectly ordered 1→3→2, now 1→2→3)
+
+**Result**: All sections now display correct sequential numbering: 1, 2, 3, 4, 5...
+
 ## Deployment Status
 
 - **Platform**: Cloudflare Pages
@@ -549,7 +565,7 @@ For detailed testing guide, see `TESTING_DRAFT_GENERATION.md`
 - **Tables**: 9 tables (users, projects, sessions, responses, drafts, uploaded_files, etc.)
 - **Environment Variables**: ✅ OPENAI_API_KEY, RESEND_API_KEY, MARKETING_EMAIL configured
 - **Default Admin**: keith.symondson@renoirgroup.com (Password: admin123)
-- **Last Deployed**: 2025-11-17 (Hotfix: Question numbering, Oil&Gas/Mining split, Q4 auto-research)
+- **Last Deployed**: 2025-11-17 (Final Fix: Removed double numbering in all sections)
 
 ## Default Admin Account
 
