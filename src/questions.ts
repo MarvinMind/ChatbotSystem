@@ -45,7 +45,7 @@ export const phases: Phase[] = [
       },
       {
         id: "project_country",
-        text: "1.2. In which Country is the Project located?",
+        text: "2. In which Country is the Project located?",
         placeholder: "Select country or start typing to search...",
         type: "select",
         required: true,
@@ -56,7 +56,7 @@ export const phases: Phase[] = [
       },
       {
         id: "client_industry",
-        text: "1.3. In which Industry and Sector does the Client operate?",
+        text: "3. In which Industry and Sector does the Client operate?",
         placeholder: "Select industry...",
         type: "select",
         required: true,
@@ -79,7 +79,7 @@ export const phases: Phase[] = [
       },
       {
         id: "client_context",
-        text: "2. I've tried to find some info on your client to save you some time, but please review and make any adjustments needed.",
+        text: "4. I've tried to find some info on your client to save you some time, but please review and make any adjustments needed.",
         placeholder: "The system will auto-populate with publicly available information about your client. Please review, edit, and add any missing details...",
         type: "textarea",
         required: true,
@@ -91,7 +91,7 @@ export const phases: Phase[] = [
       },
       {
         id: "why_renoir_context",
-        text: "3. Please walk me through why [Client Name] decided to use Renoir for this engagement. What was happening in the organisation?",
+        text: "5. Please walk me through why [Client Name] decided to use Renoir for this engagement. What was happening in the organisation?",
         placeholder: "Describe the organizational challenges, market pressures, internal issues, and why Renoir was selected...",
         type: "textarea",
         required: true,
@@ -103,7 +103,7 @@ export const phases: Phase[] = [
       },
       {
         id: "project_timeline",
-        text: "4. Project Timeline: What was the total project duration (after the Analysis), and how many weeks were for 'Focus Process' vs. 'Implementation'?",
+        text: "6. Project Timeline: What was the total project duration (after the Analysis), and how many weeks were for 'Focus Process' vs. 'Implementation'?",
         placeholder: "e.g., Total: 18 months. Focus Process: 8 weeks. Implementation: 14 months...",
         type: "textarea",
         required: true,
@@ -115,7 +115,7 @@ export const phases: Phase[] = [
       },
       {
         id: "team_structure",
-        text: "5. The Team: What was the Renoir team structure (e.g., '1 PM, 2 Consultants'), and how big was the full-time client Taskforce?",
+        text: "7. The Team: What was the Renoir team structure (e.g., '1 PM, 2 Consultants'), and how big was the full-time client Taskforce?",
         placeholder: "e.g., Renoir: 1 Project Manager, 3 Consultants. Client Taskforce: 8 full-time staff...",
         type: "textarea",
         required: true,

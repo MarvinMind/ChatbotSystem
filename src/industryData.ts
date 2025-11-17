@@ -29,13 +29,22 @@ export const industrySectorMap: IndustrySectorMap = {
     "Long-term Care",
     "Mental Health Services"
   ],
-  "Mining & Resources": [
-    "Coal Mining",
+  "Oil & Gas and Petrochemicals": [
+    "Upstream (Exploration & Production)",
+    "Midstream (Transportation & Storage)",
+    "Downstream (Refining & Marketing)",
+    "Petrochemicals",
+    "LNG Operations",
+    "Offshore Operations"
+  ],
+  "Mining": [
+    "Underground Coal",
+    "Opencast Coal",
+    "Gold",
+    "Nickel",
     "Iron Ore",
-    "Gold & Precious Metals",
     "Copper",
-    "Oil & Gas Extraction",
-    "Oil & Gas Refining",
+    "Precious Metals (Silver, Platinum)",
     "Mineral Processing",
     "Quarrying & Aggregates"
   ],
