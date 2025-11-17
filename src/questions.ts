@@ -34,7 +34,7 @@ export const phases: Phase[] = [
     questions: [
       {
         id: "client_legal_name",
-        text: "1. What is the complete legal name and business unit designation of your client?",
+        text: "What is the complete legal name and business unit designation of your client?",
         placeholder: "e.g., Acme Manufacturing Ltd. (Acme Corp - European Operations Division)",
         type: "text",
         required: true,
@@ -45,7 +45,7 @@ export const phases: Phase[] = [
       },
       {
         id: "project_country",
-        text: "2. In which Country is the Project located?",
+        text: "In which Country is the Project located?",
         placeholder: "Select country or start typing to search...",
         type: "select",
         required: true,
@@ -56,7 +56,7 @@ export const phases: Phase[] = [
       },
       {
         id: "client_industry",
-        text: "3. In which Industry and Sector does the Client operate?",
+        text: "In which Industry and Sector does the Client operate?",
         placeholder: "Select industry...",
         type: "select",
         required: true,
@@ -79,7 +79,7 @@ export const phases: Phase[] = [
       },
       {
         id: "client_context",
-        text: "4. I've tried to find some info on your client to save you some time, but please review and make any adjustments needed.",
+        text: "I've tried to find some info on your client to save you some time, but please review and make any adjustments needed.",
         placeholder: "The system will auto-populate with publicly available information about your client. Please review, edit, and add any missing details...",
         type: "textarea",
         required: true,
@@ -91,7 +91,7 @@ export const phases: Phase[] = [
       },
       {
         id: "why_renoir_context",
-        text: "5. Please walk me through why [Client Name] decided to use Renoir for this engagement. What was happening in the organisation?",
+        text: "Please walk me through why [Client Name] decided to use Renoir for this engagement. What was happening in the organisation?",
         placeholder: "Describe the organizational challenges, market pressures, internal issues, and why Renoir was selected...",
         type: "textarea",
         required: true,
@@ -103,7 +103,7 @@ export const phases: Phase[] = [
       },
       {
         id: "project_timeline",
-        text: "6. Project Timeline: What was the total project duration (after the Analysis), and how many weeks were for 'Focus Process' vs. 'Implementation'?",
+        text: "Project Timeline: What was the total project duration (after the Analysis), and how many weeks were for 'Focus Process' vs. 'Implementation'?",
         placeholder: "e.g., Total: 18 months. Focus Process: 8 weeks. Implementation: 14 months...",
         type: "textarea",
         required: true,
@@ -115,7 +115,7 @@ export const phases: Phase[] = [
       },
       {
         id: "team_structure",
-        text: "7. The Team: What was the Renoir team structure (e.g., '1 PM, 2 Consultants'), and how big was the full-time client Taskforce?",
+        text: "The Team: What was the Renoir team structure (e.g., '1 PM, 2 Consultants'), and how big was the full-time client Taskforce?",
         placeholder: "e.g., Renoir: 1 Project Manager, 3 Consultants. Client Taskforce: 8 full-time staff...",
         type: "textarea",
         required: true,
@@ -244,7 +244,7 @@ export const phases: Phase[] = [
     questions: [
       {
         id: "headline_numbers",
-        text: "1. Headline Numbers: Give me the 3-5 biggest, most impressive headline KPIs you achieved. Please express as BOTH percentage AND dollar amounts (e.g., '15% cost reduction (US$3M annual savings)', '38% productivity increase (£1.2M additional revenue)').",
+        text: "Headline Numbers: Give me the 3-5 biggest, most impressive headline KPIs you achieved. Please express as BOTH percentage AND dollar amounts (e.g., '15% cost reduction (US$3M annual savings)', '38% productivity increase (£1.2M additional revenue)'). ",
         placeholder: "e.g., 1) 18% operational cost reduction (£2.8M annual savings), 2) 45% improvement in on-time delivery (£500K penalty avoidance), 3) 28% reduction in defects ($400K quality cost savings)...",
         type: "textarea",
         required: true,
@@ -257,20 +257,8 @@ export const phases: Phase[] = [
         }
       },
       {
-        id: "client_champion",
-        text: "3. Upon receiving the signed Client Reference Letter, what are the best Client quotes we can collect for future marketing use?",
-        placeholder: "e.g., John Smith, Operations Director. Quote: 'Renoir helped us achieve results we didn't think were possible. The 18% cost reduction exceeded our expectations.'",
-        type: "textarea",
-        required: true,
-        validationRules: {
-          minLength: 20,
-          aiValidation: true,
-          aiValidationPrompt: "Accept name and title of champion. Quote is optional but valuable. Don't require perfect quote formatting."
-        }
-      },
-      {
         id: "approval_status",
-        text: "2. Approval Status: What's the status on the Client Reference Letter with case study approval? Who is the exact person you need to contact to get the final sign-off for the client reference letter, their logo use and the results?\n\n[Reference letter template - link to be added]",
+        text: "Approval Status: What's the status on the Client Reference Letter with case study approval? Who is the exact person you need to contact to get the final sign-off for the client reference letter, their logo use and the results?\n\n[Reference letter template - link to be added]",
         placeholder: "e.g., Status: Pending approval. Contact: Jane Doe, Head of Marketing, jane.doe@client.com, +44 123 456 7890. Need to follow up next week...",
         type: "textarea",
         required: true,
@@ -278,6 +266,18 @@ export const phases: Phase[] = [
           minLength: 20,
           aiValidation: true,
           aiValidationPrompt: "Accept status information and contact details. Don't require perfect formatting. Accept 'not sure' or 'need to check' answers."
+        }
+      },
+      {
+        id: "client_champion",
+        text: "Upon receiving the signed Client Reference Letter, what are the best Client quotes we can collect for future marketing use?",
+        placeholder: "e.g., John Smith, Operations Director. Quote: 'Renoir helped us achieve results we didn't think were possible. The 18% cost reduction exceeded our expectations.'",
+        type: "textarea",
+        required: true,
+        validationRules: {
+          minLength: 20,
+          aiValidation: true,
+          aiValidationPrompt: "Accept name and title of champion. Quote is optional but valuable. Don't require perfect quote formatting."
         }
       }
     ]
@@ -313,7 +313,7 @@ export const phases: Phase[] = [
       },
       {
         id: "pitch_presentation",
-        text: "1. Upload the Client Presentation Pitch (before they committed)",
+        text: "Upload the Client Presentation Pitch (before they committed)",
         type: "file",
         required: true,
         warningOnly: true,
@@ -323,7 +323,7 @@ export const phases: Phase[] = [
       },
       {
         id: "final_analysis",
-        text: "2. Upload the Final Analysis presentation",
+        text: "Upload the Final Analysis presentation",
         type: "file",
         required: true,
         warningOnly: true,
@@ -333,7 +333,7 @@ export const phases: Phase[] = [
       },
       {
         id: "reference_letter",
-        text: "3. Upload the signed Reference Letter",
+        text: "Upload the signed Reference Letter",
         type: "file",
         required: true,
         warningOnly: true,
@@ -343,7 +343,7 @@ export const phases: Phase[] = [
       },
       {
         id: "supporting_documents",
-        text: "4. Upload any other relevant documents (important presentations, reports, charts, photos)",
+        text: "Upload any other relevant documents (important presentations, reports, charts, photos)",
         type: "file",
         required: false,
         validationRules: {
