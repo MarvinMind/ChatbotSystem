@@ -26,7 +26,7 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 
 - **Production**: https://renoir-casestudy-system.pages.dev/
 - **Development**: https://3000-is3x1akuhowq2gjdmerbl-dfc00ec5.sandbox.novita.ai
-- **Latest Deployment**: https://6a937226.renoir-casestudy-system.pages.dev (2025-11-17 - Numbering Fix)
+- **Latest Deployment**: https://270cf33c.renoir-casestudy-system.pages.dev (2025-11-17 - Admin Panel Fix)
 - **GitHub**: https://github.com/RenoirGroup/ChatbotSystem
 
 ## Data Architecture
@@ -556,6 +556,28 @@ For detailed testing guide, see `TESTING_DRAFT_GENERATION.md`
 
 **Result**: All sections now display correct sequential numbering: 1, 2, 3, 4, 5...
 
+### Admin Panel Fix - Missing showSuccess Function (2025-11-17)
+
+**Issue**: When creating users or assigning PMs to OMs, the operation succeeded but showed error message "Failed to assign PM. Please try again." User had to refresh browser to see the successful result.
+
+**Root Cause**: 
+- Frontend code called `showSuccess()` function after successful operations
+- This function was never defined in `app.js`
+- JavaScript threw "showSuccess is not defined" error
+- Error handler caught this and displayed generic error message
+- Operations completed successfully in background, but user saw error
+
+**Solution**:
+- Added missing `showSuccess()` function to `public/static/app.js`
+- Function displays green success message with check icon
+- Similar to `showError()` but with green styling
+
+**Result**: 
+- User creation now shows: "User '[name]' created successfully!" ✅
+- PM assignment now shows: "PM assigned successfully!" ✅
+- Page automatically refreshes after 1.5s to show updated data
+- No more confusing error messages for successful operations
+
 ## Deployment Status
 
 - **Platform**: Cloudflare Pages
@@ -565,7 +587,7 @@ For detailed testing guide, see `TESTING_DRAFT_GENERATION.md`
 - **Tables**: 9 tables (users, projects, sessions, responses, drafts, uploaded_files, etc.)
 - **Environment Variables**: ✅ OPENAI_API_KEY, RESEND_API_KEY, MARKETING_EMAIL configured
 - **Default Admin**: keith.symondson@renoirgroup.com (Password: admin123)
-- **Last Deployed**: 2025-11-17 (Final Fix: Removed double numbering in all sections)
+- **Last Deployed**: 2025-11-17 (Admin Panel Fix: Added missing showSuccess function)
 
 ## Default Admin Account
 
