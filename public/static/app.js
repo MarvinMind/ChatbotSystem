@@ -2718,3 +2718,16 @@ function showError(message) {
     </div>
   `;
 }
+
+// Show success
+function showSuccess(message) {
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <div class="bg-green-50 border-l-4 border-green-500 p-6 rounded-lg">
+      <p class="text-green-800 font-semibold">
+        <i class="fas fa-check-circle mr-2"></i>
+        ${message}
+      </p>
+    </div>
+  `;
+}
