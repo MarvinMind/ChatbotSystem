@@ -12,11 +12,13 @@
       "database_name": "casestudy-production",
       "database_id": "b7d53f2d-0f1f-434f-8ce1-7644f9550823"
     }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "R2",
-      "bucket_name": "casestudy-uploads"
-    }
   ]
+  // R2 bucket configuration - uncomment after enabling R2 in Cloudflare Dashboard
+  // See R2_SETUP_INSTRUCTIONS.md for setup steps
+  // "r2_buckets": [
+  //   {
+  //     "binding": "R2",
+  //     "bucket_name": "casestudy-uploads"
+  //   }
+  // ]
 }
