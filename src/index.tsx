@@ -1022,7 +1022,7 @@ app.get('/api/draft/:sessionId', async (c) => {
 
 // Submit draft via email
 app.post('/api/draft/submit', async (c) => {
-  const { session_id } = await c.req.json();
+  const { session_id, pm_boss_email } = await c.req.json();
   
   try {
     // Get session and draft
@@ -1038,22 +1038,68 @@ app.post('/api/draft/submit', async (c) => {
       return c.json({ error: 'Session or draft not found' }, 404);
     }
 
-    // Send email via Resend
+    // Get uploaded files from database
+    const uploadedFiles = await c.env.DB.prepare(`
+      SELECT * FROM uploaded_files WHERE session_id = ? ORDER BY uploaded_at
+    `).bind(session_id).all();
+
+    // Retrieve files from R2 and prepare attachments
+    const attachments: Array<{filename: string, content: string}> = [];
+    
+    if (c.env.R2 && uploadedFiles.results && uploadedFiles.results.length > 0) {
+      for (const fileRecord of uploadedFiles.results as any[]) {
+        try {
+          const r2Object = await c.env.R2.get(fileRecord.r2_key);
+          if (r2Object) {
+            const arrayBuffer = await r2Object.arrayBuffer();
+            const base64Content = btoa(
+              String.fromCharCode(...new Uint8Array(arrayBuffer))
+            );
+            attachments.push({
+              filename: fileRecord.file_name,
+              content: base64Content
+            });
+          }
+        } catch (fileError) {
+          console.error(`Error retrieving file ${fileRecord.file_name}:`, fileError);
+          // Continue with other files even if one fails
+        }
+      }
+    }
+
+    // Update project with PM boss email if provided
+    if (pm_boss_email && pm_boss_email.trim()) {
+      await c.env.DB.prepare(`
+        UPDATE projects SET pm_boss_email = ? WHERE session_id = ?
+      `).bind(pm_boss_email.trim(), session_id).run();
+    }
+
+    // Send email via Resend with attachments
     await sendEmailViaResend(
       c.env.RESEND_API_KEY,
       c.env.MARKETING_EMAIL,
+      pm_boss_email,
       session,
-      draft.draft_content
+      draft.draft_content,
+      attachments
     );
 
-    // Update session status
+    // Update session status and project submitted_at
     await c.env.DB.prepare(`
       UPDATE sessions SET status = 'submitted', updated_at = CURRENT_TIMESTAMP WHERE id = ?
     `).bind(session_id).run();
 
+    await c.env.DB.prepare(`
+      UPDATE projects SET status = 'submitted', submitted_at = CURRENT_TIMESTAMP WHERE session_id = ?
+    `).bind(session_id).run();
+
+    const recipientInfo = pm_boss_email && pm_boss_email.trim() 
+      ? 'marketing team and PM\'s manager' 
+      : 'marketing team';
+
     return c.json({ 
       success: true, 
-      message: 'Draft submitted successfully to marketing team'
+      message: `Draft submitted successfully to ${recipientInfo} with ${attachments.length} attachment(s)`
     });
   } catch (error) {
     console.error('Error submitting draft:', error);
@@ -1423,9 +1469,17 @@ Paragraph 3 - CLIENT TESTIMONIAL:
 async function sendEmailViaResend(
   apiKey: string,
   marketingEmail: string,
+  pmBossEmail: string | null,
   session: Session,
-  draftContent: string
+  draftContent: string,
+  attachments: Array<{filename: string, content: string}>
 ): Promise<void> {
+  // Build recipient list
+  const recipients = [marketingEmail];
+  if (pmBossEmail && pmBossEmail.trim()) {
+    recipients.push(pmBossEmail.trim());
+  }
+
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -1433,19 +1487,21 @@ async function sendEmailViaResend(
       'Authorization': `Bearer ${apiKey}`
     },
     body: JSON.stringify({
-      from: 'Case Study System <noreply@yourdomain.com>',
-      to: marketingEmail,
+      from: 'Case Study System <casestudies@renoirgroup.com>',
+      to: recipients,
       subject: `New Case Study Draft - ${session.client_name || 'Client'}`,
       html: `
         <h2>New Case Study Draft Submitted</h2>
         <p><strong>Consultant:</strong> ${session.consultant_name} (${session.consultant_email})</p>
         <p><strong>Client:</strong> ${session.client_name || 'Not specified'}</p>
         <p><strong>Submitted:</strong> ${new Date().toLocaleString()}</p>
+        <p><strong>Attachments:</strong> ${attachments.length} file(s)</p>
         <hr>
         <div style="white-space: pre-wrap; font-family: Arial, sans-serif;">
           ${draftContent.replace(/\n/g, '<br>')}
         </div>
-      `
+      `,
+      attachments: attachments
     })
   });
 

@@ -15,12 +15,12 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
   - Dynamic MAT (Management Action Team) questions based on user input
   - AI-powered answer validation using OpenAI GPT-4
   - Rule-based validation (length, numbers, percentages, financial data)
-  - File upload capability for supporting documents
+  - **File upload capability** for supporting documents (stored in Cloudflare R2)
   - Session persistence with ability to save, edit, and resume
   - Save & Exit functionality to return to dashboard
   - Automatic draft case study generation
   - Draft editing and review functionality
-  - Email submission to marketing team via Resend
+  - **Email submission with file attachments** to marketing team and PM's manager via Resend
 
 ## URLs
 
@@ -39,7 +39,7 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 
 **Projects Table**:
 - Tracks case study projects
-- Fields: id, user_id, session_id, project_name, client_name, status, progress_percentage, current_section, created_at, updated_at, submitted_at
+- Fields: id, user_id, session_id, project_name, client_name, status, progress_percentage, current_section, pm_boss_email, created_at, updated_at, submitted_at
 
 **Sessions Table**:
 - Tracks interview sessions (linked to projects)
@@ -195,7 +195,15 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 1. **Edit Draft**: Modify the generated text as needed
 2. **Save Changes**: Click "Save Changes" to update draft
 3. **Submit**: Click "Submit to Marketing Team" to send via email
-4. **Confirmation**: Marketing team receives email with full draft
+   - System prompts for PM's manager/boss email (optional)
+   - Email validation occurs automatically
+   - Confirms recipients before sending
+4. **Email Delivery**:
+   - **Marketing team** ALWAYS receives copy
+   - **PM's manager/boss** receives copy (if email provided)
+   - **All uploaded files** automatically attached (PDFs, PPTs, etc.)
+   - Draft content included in email body
+5. **Confirmation**: Success message shows recipient count and attachment count
 
 ### For Marketing Managers (Admin)
 
@@ -405,7 +413,9 @@ webapp/
 ✅ Draft generation using OpenAI GPT-4o
 ✅ **Anti-hallucination draft generation** - No fabrication, quotes copied verbatim
 ✅ Draft editing interface
-✅ Email submission via Resend
+✅ **Email submission with file attachments** via Resend
+✅ **Multiple email recipients** - Marketing team + PM's manager/boss
+✅ **Automatic file attachment** - All uploaded documents sent with draft
 ✅ Responsive UI with Tailwind CSS and Renoir branding
 ✅ Real-time feedback and suggestions
 

@@ -2646,7 +2646,32 @@ async function saveDraftChanges() {
 
 // Submit draft
 async function submitDraft() {
-  if (!confirm('This will submit the draft to the marketing team via email. Continue?')) {
+  // Prompt for PM's boss email
+  const pmBossEmail = prompt(
+    'Please enter the email address of the PM\\'s manager/boss who should receive a copy of this case study:\\n\\n' +
+    '(Leave blank if not applicable. The marketing team will always receive a copy.)'
+  );
+  
+  // User clicked cancel
+  if (pmBossEmail === null) {
+    return;
+  }
+  
+  // Validate email if provided
+  if (pmBossEmail && pmBossEmail.trim()) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(pmBossEmail.trim())) {
+      alert('Please enter a valid email address.');
+      return;
+    }
+  }
+
+  // Final confirmation
+  const recipientInfo = pmBossEmail && pmBossEmail.trim() 
+    ? `marketing team and PM's manager (${pmBossEmail.trim()})` 
+    : 'marketing team';
+  
+  if (!confirm(`This will submit the draft to the ${recipientInfo} via email. Continue?`)) {
     return;
   }
 
@@ -2655,8 +2680,9 @@ async function submitDraft() {
   try {
     statusDiv.innerHTML = '<p class="text-blue-600"><i class="fas fa-spinner fa-spin mr-2"></i>Submitting draft...</p>';
     
-    await axios.post('/api/draft/submit', {
-      session_id: state.sessionId
+    const response = await axios.post('/api/draft/submit', {
+      session_id: state.sessionId,
+      pm_boss_email: pmBossEmail && pmBossEmail.trim() ? pmBossEmail.trim() : null
     });
 
     // Update project progress to mark as submitted
@@ -2668,7 +2694,7 @@ async function submitDraft() {
       <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded">
         <p class="text-green-800 font-semibold">
           <i class="fas fa-check-circle mr-2"></i>
-          Draft submitted successfully! The marketing team will review your case study.
+          ${response.data.message || 'Draft submitted successfully! The marketing team will review your case study.'}
         </p>
       </div>
     `;
