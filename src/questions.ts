@@ -158,7 +158,7 @@ export const phases: Phase[] = [
       },
       {
         id: "business_case",
-        text: "The Business Case: What was the final, agreed-upon financial business case that came out of the Analysis to get project sign-off? (e.g., the 3:1 ROI, the R$X million in savings).",
+        text: "The Analysis Business Case: What was the operational and financial business case, in our analysis proposal, that the client agreed to? (e.g., the 3:1 ROI, the R$X million in savings)",
         placeholder: "e.g., Business case: £2.5M annual savings, 3:1 ROI, 18-month payback period...",
         type: "textarea",
         required: true,
