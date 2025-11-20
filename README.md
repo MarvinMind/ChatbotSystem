@@ -26,7 +26,7 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 
 - **Production**: https://renoir-casestudy-system.pages.dev/
 - **Development**: https://3000-is3x1akuhowq2gjdmerbl-dfc00ec5.sandbox.novita.ai
-- **Latest Deployment**: https://270cf33c.renoir-casestudy-system.pages.dev (2025-11-17 - Admin Panel Fix)
+- **Latest Deployment**: https://d0af9a92.renoir-casestudy-system.pages.dev (2025-11-17 - Draft Quality Fix)
 - **GitHub**: https://github.com/RenoirGroup/ChatbotSystem
 
 ## Data Architecture
@@ -587,7 +587,7 @@ For detailed testing guide, see `TESTING_DRAFT_GENERATION.md`
 - **Tables**: 9 tables (users, projects, sessions, responses, drafts, uploaded_files, etc.)
 - **Environment Variables**: ✅ OPENAI_API_KEY, RESEND_API_KEY, MARKETING_EMAIL configured
 - **Default Admin**: keith.symondson@renoirgroup.com (Password: admin123)
-- **Last Deployed**: 2025-11-17 (Admin Panel Fix: Added missing showSuccess function)
+- **Last Deployed**: 2025-11-17 (Draft Quality Fix: Comprehensive AI prompt rewrite)
 
 ## Default Admin Account
 
