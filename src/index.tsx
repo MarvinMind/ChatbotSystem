@@ -1200,16 +1200,32 @@ async function generateDraftWithAI(
   context += `===== COMPLETE INTERVIEW RESPONSES =====\n`;
   context += `You MUST use the exact information provided below. Do NOT invent, fabricate, or hallucinate ANY details.\n\n`;
 
-  // Changed from 7 to 5 sections
+  // Changed from 7 to 5 sections - with clear labels
+  const sectionLabels = {
+    1: 'CLIENT & CONTEXT FOUNDATION',
+    2: 'THE WHY (Analysis & Business Case) - NOTE: Q3 contains TARGETS/GOALS, not final results',
+    3: 'THE HOW (Methodology & Tools) - NOTE: Q3-Q(N+2) contain detailed methodology that MUST be covered',
+    4: 'THE WHAT (Results & Impact) - NOTE: These are ACTUAL FINAL RESULTS',
+    5: 'WRAP-UP & APPROVALS'
+  };
+  
   for (let phase = 1; phase <= 5; phase++) {
     if (responsesByPhase[phase]) {
-      context += `\n===== SECTION ${phase} =====\n`;
+      context += `\n===== SECTION ${phase}: ${sectionLabels[phase]} =====\n`;
       responsesByPhase[phase].forEach(r => {
         context += `\n[QUESTION ID: ${r.question_id}]\n`;
         context += `Q: ${r.question_text}\n`;
         context += `A: ${r.answer || '[No answer provided]'}\n`;
         if (r.validation_feedback) {
           context += `[Note: ${r.validation_feedback}]\n`;
+        }
+        
+        // Add special notes for critical questions
+        if (r.question_id === 'business_case') {
+          context += `[CRITICAL: This is the BUSINESS CASE TARGET - not the final result!]\n`;
+        }
+        if (r.question_id === 'headline_numbers') {
+          context += `[CRITICAL: These are the ACTUAL FINAL RESULTS achieved]\n`;
         }
       });
     }
@@ -1244,30 +1260,42 @@ async function generateDraftWithAI(
    - Use company background from responses (if provided)
    - Describe challenges using PM's words
    - Summarize solution approach from responses
-   - State results using EXACT numbers from responses
+   - State FINAL RESULTS using EXACT numbers from Section 4
+   - DO NOT confuse Section 2 Q3 (business case targets) with actual results
 
 2. THE CHALLENGE
    - Organizational context from Section 1
-   - Specific pain points from Section 2
-   - Initial concerns and resistance from responses
-   - Why Renoir was selected (if stated)
+   - Initial concerns from Section 2 Q1
+   - Gap analysis findings from Section 2 Q2
+   - Business case TARGETS from Section 2 Q3 (these are GOALS, not results)
+   - Why the client engaged Renoir
 
-3. THE SOLUTION
-   - Project timeline from responses
-   - Team structure as described
-   - MAT processes exactly as explained
-   - Implementation approach from Section 3
+3. THE SOLUTION (CRITICAL: Extract detailed methodology from Section 3)
+   - Project structure and timeline from Section 3 Q1
+   - MAT/workstream details from Section 3 Q2
+   - DETAILED MAT structures and problems from Section 3 Q3-Q(N) (each MAT)
+   - Renoir methodology, cadence, coaching from Section 3 Q(N+1)
+   - Daily consultant activities from Section 3 Q(N+2)
+   - Explain HOW the work was done, WHAT tools were used, WHAT processes were implemented
+   - This section should be comprehensive and detailed
 
-4. RESULTS
-   - Copy all metrics EXACTLY as provided
-   - Use financial data verbatim (ROI, costs, savings)
-   - Describe behavioral changes from Section 4
-   - Sustainability mechanisms from Section 5
+4. RESULTS (Use Section 4 data ONLY)
+   - Copy ALL headline KPIs EXACTLY from Section 4 Q1
+   - Financial outcomes from Section 4 Q2
+   - Client approval status from Section 4 Q3
+   - Client quotes from Section 4 Q4 (if provided)
+   - IMPORTANT: These are ACTUAL RESULTS, not the business case targets from Section 2
 
 5. CLIENT TESTIMONIAL
-   - IF quote provided: Use it word-for-word with attribution
+   - IF quote provided in Section 4: Use it word-for-word with attribution
    - IF no quote: Write "[Client testimonial to be obtained]"
    - NEVER EVER fabricate quotes
+
+===== CRITICAL DISTINCTIONS =====
+- Section 2 Q3 (Business Case) = TARGETS/GOALS agreed before project
+- Section 4 (Results) = ACTUAL OUTCOMES achieved
+- DO NOT mix these up or present targets as final results
+- Section 3 Q3-Q(N+2) = METHODOLOGY - must be comprehensively covered
 
 ===== WRITING STYLE =====
 - Professional and engaging tone
