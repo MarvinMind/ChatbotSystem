@@ -7,9 +7,11 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 - **Name**: Case Study Interview System
 - **Goal**: Streamline the case study creation process by guiding consultants through a structured 5-section interview with AI-powered validation to ensure quality and completeness
 - **Features**:
-  - **Multi-user authentication system** with PM and Admin roles
+  - **Multi-user authentication system** with PM, Operations Manager, Marketing Manager, and Admin roles
   - **PM Dashboard**: Create and manage multiple case study projects
-  - **Admin Dashboard**: Marketing Manager view of all projects with status tracking
+  - **Operations Manager Dashboard**: View and monitor team's case studies
+  - **Marketing Manager Dashboard**: View all submitted case studies
+  - **Admin Dashboard**: System-wide view with user management and configuration
   - Interactive chatbot-style interview interface
   - 5 focused sections (21 questions total) covering all aspects of case study development
   - Dynamic MAT (Management Action Team) questions based on user input
@@ -56,6 +58,10 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 **Drafts Table**:
 - Stores case study drafts
 - Fields: id, session_id, draft_content, version, created_at
+
+**Settings Table**:
+- Stores application configuration
+- Fields: id, key, value, description, updated_at, updated_by
 
 ### Storage Services
 
@@ -217,6 +223,17 @@ An intelligent, AI-powered system to help consultants create comprehensive case 
 3. **Review All Projects**: Table shows all case studies from all PMs
 4. **Filter and Sort**: View by PM, client, status, or progress
 5. **Project Details**: Click "View" to see project details
+
+#### Admin Settings Management
+1. **Access Settings**: Click blue "Settings" button in admin dashboard header
+2. **Configure Marketing Email**: 
+   - View current marketing team email address
+   - Update email address where case study drafts are sent
+   - Changes take effect immediately for all future submissions
+3. **View System Information**: Review platform and service details
+4. **Save Changes**: System validates email format and saves to database
+
+**Note**: See [Admin Settings User Guide](ADMIN_SETTINGS_USER_GUIDE.md) for detailed instructions
 
 ### Tips for Success
 
@@ -391,6 +408,10 @@ webapp/
 - `GET /api/industries` - Get industry list (15 industries)
 - `GET /api/sectors/:industry` - Get sectors for specific industry
 
+### Settings Management (Admin only)
+- `GET /api/settings/:key` - Get specific setting value
+- `POST /api/settings/update` - Update setting (requires admin role)
+
 ## Features Completed
 
 ✅ **Multi-user authentication system** (PM and Admin roles)
@@ -416,6 +437,8 @@ webapp/
 ✅ **Email submission with file attachments** via Resend
 ✅ **Multiple email recipients** - Marketing team + PM's manager/boss
 ✅ **Automatic file attachment** - All uploaded documents sent with draft
+✅ **Admin settings panel** - Configure marketing email via web interface
+✅ **Settings database table** - Centralized configuration storage
 ✅ Responsive UI with Tailwind CSS and Renoir branding
 ✅ Real-time feedback and suggestions
 
@@ -587,6 +610,34 @@ For detailed testing guide, see `TESTING_DRAFT_GENERATION.md`
 - PM assignment now shows: "PM assigned successfully!" ✅
 - Page automatically refreshes after 1.5s to show updated data
 - No more confusing error messages for successful operations
+
+### Admin Settings Feature Implementation (2025-11-20)
+
+**User Request**: "so, where can I change the marketing email address?" → "Please implement the admin UI feature"
+
+**Features Implemented**:
+1. ✅ Database migration (0004_add_settings_table.sql) for configuration storage
+2. ✅ Settings API endpoints (GET /api/settings/:key, POST /api/settings/update)
+3. ✅ Admin dashboard settings button (blue gear icon)
+4. ✅ Settings panel UI with email configuration form
+5. ✅ Email validation (frontend and backend)
+6. ✅ Admin role enforcement for updates
+7. ✅ Draft submission integration (reads from settings table)
+8. ✅ System information display panel
+9. ✅ Success/error message handling
+10. ✅ Audit trail (updated_by and updated_at tracking)
+
+**Benefits**:
+- No need to access Cloudflare environment variables to change email
+- Changes take effect immediately
+- All changes tracked with timestamp and user ID
+- Professional UI with validation and helpful descriptions
+
+**Documentation**:
+- Technical details: [Admin Settings Feature](ADMIN_SETTINGS_FEATURE.md)
+- User guide: [Admin Settings User Guide](ADMIN_SETTINGS_USER_GUIDE.md)
+
+**Default Setting**: `marketing_email` defaults to `marketing@renoirgroup.com`
 
 ## Deployment Status
 
