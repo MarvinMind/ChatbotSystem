@@ -1074,10 +1074,24 @@ app.post('/api/draft/submit', async (c) => {
       `).bind(pm_boss_email.trim(), session_id).run();
     }
 
+    // Get marketing email from settings (fallback to env variable)
+    let marketingEmail = c.env.MARKETING_EMAIL;
+    try {
+      const setting = await c.env.DB.prepare(`
+        SELECT value FROM settings WHERE key = 'marketing_email'
+      `).first<{ value: string }>();
+      
+      if (setting && setting.value) {
+        marketingEmail = setting.value;
+      }
+    } catch (error) {
+      console.log('Using environment variable for marketing email');
+    }
+
     // Send email via Resend with attachments
     await sendEmailViaResend(
       c.env.RESEND_API_KEY,
-      c.env.MARKETING_EMAIL,
+      marketingEmail,
       pm_boss_email,
       session,
       draft.draft_content,
@@ -1133,6 +1147,78 @@ app.get('/api/sectors/:industry', async (c) => {
   const { getSectorsForIndustry } = await import('./industryData');
   const sectors = getSectorsForIndustry(industry);
   return c.json({ success: true, sectors });
+});
+
+// ========================================
+// SETTINGS MANAGEMENT (Admin Only)
+// ========================================
+
+// Get a specific setting
+app.get('/api/settings/:key', async (c) => {
+  const key = c.req.param('key');
+  
+  try {
+    const setting = await c.env.DB.prepare(`
+      SELECT * FROM settings WHERE key = ?
+    `).bind(key).first();
+
+    if (!setting) {
+      return c.json({ error: 'Setting not found' }, 404);
+    }
+
+    return c.json({ success: true, setting });
+  } catch (error) {
+    console.error('Error fetching setting:', error);
+    return c.json({ error: 'Failed to fetch setting' }, 500);
+  }
+});
+
+// Get all settings
+app.get('/api/settings', async (c) => {
+  try {
+    const settings = await c.env.DB.prepare(`
+      SELECT * FROM settings ORDER BY key
+    `).all();
+
+    return c.json({ success: true, settings: settings.results });
+  } catch (error) {
+    console.error('Error fetching settings:', error);
+    return c.json({ error: 'Failed to fetch settings' }, 500);
+  }
+});
+
+// Update a setting (Admin only)
+app.post('/api/settings/update', async (c) => {
+  const { key, value, user_id } = await c.req.json();
+  
+  try {
+    // Check if user is admin
+    const user = await c.env.DB.prepare(`
+      SELECT role FROM users WHERE id = ?
+    `).bind(user_id).first<{ role: string }>();
+
+    if (!user || user.role !== 'admin') {
+      return c.json({ error: 'Unauthorized. Admin access required.' }, 403);
+    }
+
+    // Update or insert setting
+    await c.env.DB.prepare(`
+      INSERT INTO settings (key, value, updated_by, updated_at)
+      VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+      ON CONFLICT(key) DO UPDATE SET 
+        value = excluded.value,
+        updated_by = excluded.updated_by,
+        updated_at = CURRENT_TIMESTAMP
+    `).bind(key, value, user_id).run();
+
+    return c.json({ 
+      success: true, 
+      message: 'Setting updated successfully' 
+    });
+  } catch (error) {
+    console.error('Error updating setting:', error);
+    return c.json({ error: 'Failed to update setting' }, 500);
+  }
 });
 
 // ========================================

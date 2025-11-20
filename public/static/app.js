@@ -605,6 +605,13 @@ async function showAdminDashboard() {
                 <i class="fas fa-users-cog mr-2"></i>
                 User Management
               </button>
+              <button 
+                onclick="showAdminSettings()" 
+                class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition"
+              >
+                <i class="fas fa-cog mr-2"></i>
+                Settings
+              </button>
               <button onclick="logout()" class="text-red-600 hover:text-red-800 font-bold">
                 <i class="fas fa-sign-out-alt mr-1"></i> Logout
               </button>
@@ -1518,6 +1525,170 @@ function getRoleBadge(role) {
     'admin': '<span class="px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800">Administrator</span>'
   };
   return badges[role] || '<span class="px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-800">Unknown</span>';
+}
+
+// ========================================
+// ADMIN SETTINGS
+// ========================================
+
+// Show admin settings panel
+async function showAdminSettings() {
+  try {
+    showLoading('Loading settings...');
+    
+    // Load current marketing email setting
+    const response = await axios.get('/api/settings/marketing_email');
+    const currentEmail = response.data.setting?.value || 'marketing@renoirgroup.com';
+    
+    const app = document.getElementById('app');
+    app.innerHTML = `
+      <div class="fade-in">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6 border-t-4 border-blue-600">
+          <div class="flex justify-between items-center">
+            <div>
+              <h1 class="text-3xl font-bold mb-2 text-blue-600">
+                <i class="fas fa-cog mr-2"></i>
+                System Settings
+              </h1>
+              <p class="text-gray-600">Configure application settings</p>
+            </div>
+            <div class="flex gap-2">
+              <button 
+                onclick="showAdminDashboard()" 
+                class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition"
+              >
+                <i class="fas fa-arrow-left mr-2"></i>
+                Back to Dashboard
+              </button>
+              <button onclick="logout()" class="text-red-600 hover:text-red-800 font-bold">
+                <i class="fas fa-sign-out-alt mr-1"></i> Logout
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings Form -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+          <h2 class="text-xl font-bold mb-6 text-gray-800">
+            <i class="fas fa-envelope mr-2"></i>
+            Email Configuration
+          </h2>
+          
+          <form onsubmit="updateMarketingEmail(event)" class="max-w-2xl">
+            <div class="mb-6">
+              <label class="block text-gray-700 text-sm font-bold mb-2" for="marketing-email">
+                Marketing Team Email Address
+                <span class="text-red-500">*</span>
+              </label>
+              <p class="text-gray-600 text-sm mb-3">
+                This email address will receive all case study drafts and uploaded files when PMs submit their projects.
+              </p>
+              <input 
+                type="email" 
+                id="marketing-email" 
+                value="${currentEmail}"
+                class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="marketing@renoirgroup.com"
+                required
+              />
+            </div>
+            
+            <div class="flex items-center gap-4">
+              <button 
+                type="submit" 
+                class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition"
+              >
+                <i class="fas fa-save mr-2"></i>
+                Save Settings
+              </button>
+              <button 
+                type="button"
+                onclick="showAdminDashboard()" 
+                class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-6 rounded-lg transition"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+          
+          <div id="settings-status" class="mt-6"></div>
+        </div>
+
+        <!-- Additional Settings Sections (Future) -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mt-6">
+          <h2 class="text-xl font-bold mb-4 text-gray-800">
+            <i class="fas fa-info-circle mr-2"></i>
+            System Information
+          </h2>
+          <div class="text-gray-600 text-sm space-y-2">
+            <p><strong>Platform:</strong> Cloudflare Pages</p>
+            <p><strong>Database:</strong> Cloudflare D1</p>
+            <p><strong>Storage:</strong> Cloudflare R2</p>
+            <p><strong>Email Service:</strong> Resend API</p>
+          </div>
+        </div>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Error loading settings:', error);
+    showError('Failed to load settings');
+  }
+}
+
+// Update marketing email setting
+async function updateMarketingEmail(event) {
+  event.preventDefault();
+  
+  const newEmail = document.getElementById('marketing-email').value.trim();
+  
+  if (!newEmail) {
+    showError('Email address is required');
+    return;
+  }
+  
+  // Validate email format
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(newEmail)) {
+    showError('Please enter a valid email address');
+    return;
+  }
+  
+  try {
+    showLoading('Saving settings...');
+    
+    const response = await axios.post('/api/settings/update', {
+      key: 'marketing_email',
+      value: newEmail,
+      user_id: state.user.id
+    });
+    
+    if (response.data.success) {
+      const statusDiv = document.getElementById('settings-status');
+      statusDiv.innerHTML = `
+        <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg">
+          <i class="fas fa-check-circle mr-2"></i>
+          Settings saved successfully! Marketing email updated to: <strong>${newEmail}</strong>
+        </div>
+      `;
+      
+      // Auto-hide success message after 5 seconds
+      setTimeout(() => {
+        if (statusDiv) {
+          statusDiv.innerHTML = '';
+        }
+      }, 5000);
+    } else {
+      showError(response.data.error || 'Failed to update settings');
+    }
+  } catch (error) {
+    console.error('Error updating settings:', error);
+    if (error.response?.status === 403) {
+      showError('Unauthorized. Only administrators can change settings.');
+    } else {
+      showError('Failed to save settings. Please try again.');
+    }
+  }
 }
 
 // ========================================
