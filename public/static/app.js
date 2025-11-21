@@ -1662,7 +1662,14 @@ async function updateMarketingEmail(event) {
   }
   
   try {
-    showLoading('Saving settings...');
+    // Show inline loading state
+    const statusDiv = document.getElementById('settings-status');
+    statusDiv.innerHTML = `
+      <div class="bg-blue-100 border border-blue-400 text-blue-700 px-4 py-3 rounded-lg">
+        <i class="fas fa-spinner fa-spin mr-2"></i>
+        Saving settings...
+      </div>
+    `;
     
     const response = await axios.post('/api/settings/update', {
       key: 'marketing_email',
@@ -1671,7 +1678,6 @@ async function updateMarketingEmail(event) {
     });
     
     if (response.data.success) {
-      const statusDiv = document.getElementById('settings-status');
       statusDiv.innerHTML = `
         <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg">
           <i class="fas fa-check-circle mr-2"></i>
@@ -1686,15 +1692,30 @@ async function updateMarketingEmail(event) {
         }
       }, 5000);
     } else {
-      showError(response.data.error || 'Failed to update settings');
+      statusDiv.innerHTML = `
+        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg">
+          <i class="fas fa-exclamation-circle mr-2"></i>
+          ${response.data.error || 'Failed to update settings'}
+        </div>
+      `;
     }
   } catch (error) {
     console.error('Error updating settings:', error);
+    const statusDiv = document.getElementById('settings-status');
+    let errorMessage = 'Failed to save settings. Please try again.';
+    
     if (error.response?.status === 403) {
-      showError('Unauthorized. Only administrators can change settings.');
-    } else {
-      showError('Failed to save settings. Please try again.');
+      errorMessage = 'Unauthorized. Only administrators can change settings.';
+    } else if (error.response?.data?.error) {
+      errorMessage = error.response.data.error;
     }
+    
+    statusDiv.innerHTML = `
+      <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg">
+        <i class="fas fa-exclamation-circle mr-2"></i>
+        ${errorMessage}
+      </div>
+    `;
   }
 }
 
