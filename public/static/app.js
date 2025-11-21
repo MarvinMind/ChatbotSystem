@@ -2819,7 +2819,7 @@ async function saveDraftChanges() {
 async function submitDraft() {
   // Prompt for PM's boss email
   const pmBossEmail = prompt(
-    'Please enter the email address of the PM\\'s manager/boss who should receive a copy of this case study:\\n\\n' +
+    'Please enter the email address of the PM\'s manager/boss who should receive a copy of this case study:\n\n' +
     '(Leave blank if not applicable. The marketing team will always receive a copy.)'
   );
   
