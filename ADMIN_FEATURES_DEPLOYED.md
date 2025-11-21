@@ -119,7 +119,8 @@ Please verify the following functionality:
 
 1. **Login as Admin**
    - URL: https://renoir-casestudy-system.pages.dev
-   - Credentials: admin@renoirgroup.com / admin123
+   - Use any admin account (e.g., keith.symondson@renoirgroup.com)
+   - Multiple admin accounts available in the system
 
 2. **Test Settings Panel**
    - Click "Settings" button in admin dashboard
@@ -176,12 +177,16 @@ Please verify the following functionality:
 
 ### For Admins - Configuring Marketing Email
 
-1. Login with admin credentials
-2. Navigate to Admin Dashboard
-3. Click **Settings** button (top right)
+1. Login with your admin credentials (e.g., keith.symondson@renoirgroup.com)
+2. Navigate to Admin Dashboard or User Management page
+3. Click **Settings** button (available on both pages)
 4. Update "Marketing Team Email Address" field
 5. Click **Save Settings**
 6. Confirmation message will appear
+
+**Note**: Settings button is available on:
+- Admin Dashboard (top right header)
+- User Management page (top right header)
 
 ### For Project Managers - Submitting Drafts
 
@@ -198,6 +203,25 @@ Please verify the following functionality:
 - **Marketing Team**: Always receives case study drafts (configured in Settings)
 - **PM's Line Manager**: Optional recipient specified at submission time
 - **Attachments**: All uploaded files included automatically
+
+---
+
+## 👥 Admin Accounts
+
+Current admin users in the system:
+- keith.symondson@renoirgroup.com
+- bas.tensen@renoirgroup.com
+- flip.deherdt@renoirgroup.com
+- yuenjin.foo@renoirgroup.com
+- amanda.aprilia@renoirgroup.com
+- apptester@ycp.com
+- brtensen@hotmail.com
+
+All admin accounts have full access to:
+- User Management
+- Settings Configuration
+- Project Overview
+- Application Review
 
 ---
 
