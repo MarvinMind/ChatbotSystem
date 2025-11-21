@@ -599,6 +599,13 @@ async function showAdminDashboard() {
             </div>
             <div class="flex gap-2">
               <button 
+                onclick="startNewCaseStudy()" 
+                class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition"
+              >
+                <i class="fas fa-plus-circle mr-2"></i>
+                Start New Case Study
+              </button>
+              <button 
                 onclick="showAdminPanel()" 
                 class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg transition"
               >
@@ -735,9 +742,18 @@ async function showOMDashboard() {
               </h1>
               <p class="text-gray-600">Your Team's Case Studies</p>
             </div>
-            <button onclick="logout()" class="text-red-600 hover:text-red-800 font-bold">
-              <i class="fas fa-sign-out-alt mr-1"></i> Logout
-            </button>
+            <div class="flex gap-2">
+              <button 
+                onclick="startNewCaseStudy()" 
+                class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition"
+              >
+                <i class="fas fa-plus-circle mr-2"></i>
+                Start New Case Study
+              </button>
+              <button onclick="logout()" class="text-red-600 hover:text-red-800 font-bold">
+                <i class="fas fa-sign-out-alt mr-1"></i> Logout
+              </button>
+            </div>
           </div>
         </div>
 
@@ -865,9 +881,18 @@ async function showMarketingDashboard() {
               </h1>
               <p class="text-gray-600">All Case Studies Overview</p>
             </div>
-            <button onclick="logout()" class="text-red-600 hover:text-red-800 font-bold">
-              <i class="fas fa-sign-out-alt mr-1"></i> Logout
-            </button>
+            <div class="flex gap-2">
+              <button 
+                onclick="startNewCaseStudy()" 
+                class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition"
+              >
+                <i class="fas fa-plus-circle mr-2"></i>
+                Start New Case Study
+              </button>
+              <button onclick="logout()" class="text-red-600 hover:text-red-800 font-bold">
+                <i class="fas fa-sign-out-alt mr-1"></i> Logout
+              </button>
+            </div>
           </div>
         </div>
 
