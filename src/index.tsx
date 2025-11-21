@@ -1673,35 +1673,93 @@ app.get('/', (c) => {
             to { opacity: 1; transform: translateY(0); }
           }
           
-          /* Responsive zoom handling */
+          /* Responsive zoom handling and proper scaling */
           * {
             box-sizing: border-box;
           }
+          
           html {
             width: 100%;
+            height: 100%;
             overflow-x: hidden;
+            font-size: 16px;
           }
+          
           body {
             width: 100%;
             min-width: 320px;
+            max-width: 100vw;
             overflow-x: hidden;
+            margin: 0;
+            padding: 0;
           }
+          
+          /* Container responsive behavior */
           .container {
             width: 100%;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding-left: 1rem;
+            padding-right: 1rem;
+          }
+          
+          /* Prevent overflow on all elements */
+          img, video, iframe, table {
+            max-width: 100%;
+            height: auto;
+          }
+          
+          /* Responsive text areas and inputs */
+          textarea, input[type="text"], input[type="email"] {
+            max-width: 100%;
+            word-wrap: break-word;
+          }
+          
+          /* Make buttons responsive */
+          button {
             max-width: 100%;
           }
           
-          /* Ensure content scales properly on zoom */
+          /* Responsive tables */
+          .overflow-x-auto {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+          }
+          
+          /* Mobile responsive adjustments */
           @media (max-width: 768px) {
+            html {
+              font-size: 14px;
+            }
+            
             .container {
-              padding-left: 1rem;
-              padding-right: 1rem;
+              padding-left: 0.75rem;
+              padding-right: 0.75rem;
+            }
+            
+            /* Stack buttons vertically on mobile */
+            .flex.gap-2 {
+              flex-wrap: wrap;
+            }
+          }
+          
+          /* Tablet adjustments */
+          @media (min-width: 768px) and (max-width: 1024px) {
+            .container {
+              max-width: 95%;
+            }
+          }
+          
+          /* Large screen adjustments */
+          @media (min-width: 1280px) {
+            .container {
+              max-width: 1200px;
             }
           }
         </style>
     </head>
     <body class="bg-gray-50 min-h-screen">
-        <div class="container mx-auto px-4 py-8 max-w-5xl">
+        <div class="container mx-auto py-8">
             <!-- Header -->
             <div class="bg-white rounded-lg shadow-lg p-8 mb-6 border-t-4 border-renoir-green">
                 <div class="flex items-center justify-between mb-4">
