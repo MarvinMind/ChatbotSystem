@@ -1088,6 +1088,11 @@ app.post('/api/draft/submit', async (c) => {
       console.log('Using environment variable for marketing email');
     }
 
+    // Check if Resend API key is configured
+    if (!c.env.RESEND_API_KEY) {
+      throw new Error('RESEND_API_KEY environment variable is not configured. Please add it in Cloudflare Pages settings.');
+    }
+
     // Send email via Resend with attachments
     await sendEmailViaResend(
       c.env.RESEND_API_KEY,
@@ -1117,7 +1122,12 @@ app.post('/api/draft/submit', async (c) => {
     });
   } catch (error) {
     console.error('Error submitting draft:', error);
-    return c.json({ error: 'Failed to submit draft' }, 500);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to submit draft';
+    return c.json({ 
+      error: 'Failed to submit draft', 
+      details: errorMessage,
+      hint: errorMessage.includes('Resend API') ? 'Email service may not be configured properly' : undefined
+    }, 500);
   }
 });
 
@@ -1493,9 +1503,28 @@ Paragraph 2 - FINANCIAL AND OPERATIONAL IMPACT:
 - Extract ALL details from responses
 
 Paragraph 3 - CLIENT TESTIMONIAL:
-- IF quote provided: Copy word-for-word with attribution
-- IF no quote: Write "[Client testimonial to be obtained]"
-- Include approval status from Section 4 Q2
+- Check Section 5 for client testimonial quote
+- IF quote provided in Section 5: Copy word-for-word with attribution
+- IF no quote in Section 5: Write "[Client testimonial to be obtained]"
+- Include approval status from Section 5
+
+## SECTION 5: SUPPORTING INFORMATION
+
+IMPORTANT: Section 5 contains critical supporting information that MUST be included:
+
+1. CLIENT TESTIMONIAL:
+   - Look for client testimonial/quote in Section 5 responses
+   - If provided, include it in Section 4 Paragraph 3 above
+   - Copy the quote EXACTLY as provided
+
+2. FILE ATTACHMENTS METADATA:
+   - Note what supporting documents were provided (pitch presentation, final analysis, etc.)
+   - Add a note at the end: "Supporting documents attached: [list files mentioned in Section 5]"
+
+3. OTHER SECTION 5 INFORMATION:
+   - Extract ANY other relevant details from Section 5
+   - Include approval status, sign-offs, or additional context
+   - If important information is in Section 5, weave it into appropriate sections above
 
 ===== CRITICAL INSTRUCTIONS =====
 
@@ -1607,7 +1636,7 @@ app.get('/', (c) => {
     <html lang="en">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=3.0, user-scalable=yes">
         <title>Renoir Case Study Interviewer</title>
         <script src="https://cdn.tailwindcss.com"></script>
         <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
@@ -1642,6 +1671,32 @@ app.get('/', (c) => {
           @keyframes fadeIn {
             from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
+          }
+          
+          /* Responsive zoom handling */
+          * {
+            box-sizing: border-box;
+          }
+          html {
+            width: 100%;
+            overflow-x: hidden;
+          }
+          body {
+            width: 100%;
+            min-width: 320px;
+            overflow-x: hidden;
+          }
+          .container {
+            width: 100%;
+            max-width: 100%;
+          }
+          
+          /* Ensure content scales properly on zoom */
+          @media (max-width: 768px) {
+            .container {
+              padding-left: 1rem;
+              padding-right: 1rem;
+            }
           }
         </style>
     </head>
