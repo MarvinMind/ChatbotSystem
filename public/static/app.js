@@ -599,7 +599,7 @@ async function showAdminDashboard() {
             </div>
             <div class="flex gap-2">
               <button 
-                onclick="startNewCaseStudy()" 
+                onclick="showNewProjectModal()" 
                 class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition"
               >
                 <i class="fas fa-plus-circle mr-2"></i>
@@ -744,7 +744,7 @@ async function showOMDashboard() {
             </div>
             <div class="flex gap-2">
               <button 
-                onclick="startNewCaseStudy()" 
+                onclick="showNewProjectModal()" 
                 class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition"
               >
                 <i class="fas fa-plus-circle mr-2"></i>
@@ -883,7 +883,7 @@ async function showMarketingDashboard() {
             </div>
             <div class="flex gap-2">
               <button 
-                onclick="startNewCaseStudy()" 
+                onclick="showNewProjectModal()" 
                 class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition"
               >
                 <i class="fas fa-plus-circle mr-2"></i>
@@ -2935,7 +2935,19 @@ async function submitDraft() {
     }, 3000);
   } catch (error) {
     console.error('Error submitting draft:', error);
-    statusDiv.innerHTML = '<p class="text-red-600"><i class="fas fa-exclamation-circle mr-2"></i>Failed to submit draft.</p>';
+    const errorMessage = error.response?.data?.error || error.response?.data?.details || error.message || 'Failed to submit draft';
+    const errorHint = error.response?.data?.hint || '';
+    
+    statusDiv.innerHTML = `
+      <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded">
+        <p class="text-red-800 font-semibold mb-2">
+          <i class="fas fa-exclamation-circle mr-2"></i>
+          Failed to submit draft
+        </p>
+        <p class="text-red-700 text-sm">${errorMessage}</p>
+        ${errorHint ? `<p class="text-red-600 text-sm mt-2"><i class="fas fa-info-circle mr-1"></i>${errorHint}</p>` : ''}
+      </div>
+    `;
   }
 }
 

@@ -1602,7 +1602,7 @@ async function sendEmailViaResend(
       'Authorization': `Bearer ${apiKey}`
     },
     body: JSON.stringify({
-      from: 'Case Study System <casestudies@renoirgroup.com>',
+      from: 'Case Study System <onboarding@resend.dev>',
       to: recipients,
       subject: `New Case Study Draft - ${session.client_name || 'Client'}`,
       html: `
