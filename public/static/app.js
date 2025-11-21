@@ -991,6 +991,13 @@ async function showAdminPanel() {
                 <i class="fas fa-arrow-left mr-2"></i>
                 Back to Dashboard
               </button>
+              <button 
+                onclick="showAdminSettings()" 
+                class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition"
+              >
+                <i class="fas fa-cog mr-2"></i>
+                Settings
+              </button>
               <button onclick="logout()" class="text-red-600 hover:text-red-800 font-bold">
                 <i class="fas fa-sign-out-alt mr-1"></i> Logout
               </button>
