@@ -927,6 +927,45 @@ app.get('/api/session/:sessionId/files', async (c) => {
   }
 });
 
+// Delete uploaded file
+app.delete('/api/upload/:fileId', async (c) => {
+  const fileId = c.req.param('fileId');
+  
+  try {
+    // Get file info first
+    const fileInfo = await c.env.DB.prepare(`
+      SELECT r2_key FROM uploaded_files WHERE id = ?
+    `).bind(fileId).first<{ r2_key: string }>();
+    
+    if (!fileInfo) {
+      return c.json({ error: 'File not found' }, 404);
+    }
+    
+    // Delete from R2 if available
+    if (c.env.R2) {
+      try {
+        await c.env.R2.delete(fileInfo.r2_key);
+      } catch (r2Error) {
+        console.error('Error deleting from R2:', r2Error);
+        // Continue even if R2 delete fails
+      }
+    }
+    
+    // Delete from database
+    await c.env.DB.prepare(`
+      DELETE FROM uploaded_files WHERE id = ?
+    `).bind(fileId).run();
+    
+    return c.json({ 
+      success: true, 
+      message: 'File deleted successfully'
+    });
+  } catch (error) {
+    console.error('Error deleting file:', error);
+    return c.json({ error: 'Failed to delete file' }, 500);
+  }
+});
+
 // Generate draft case study
 app.post('/api/draft/generate', async (c) => {
   const { session_id } = await c.req.json();
@@ -1783,6 +1822,15 @@ app.get('/', (c) => {
                 </div>
             </div>
         </div>
+
+        <!-- Footer -->
+        <footer class="text-center py-6 mt-8">
+            <p class="text-gray-500 text-sm">
+                Copyright © 2025 Keith Symondson & Renoir / YCP. All rights reserved.
+            </p>
+        </footer>
+
+        <!-- Developed with Claude Sonnet 4.5, running in GensparkAI -->
 
         <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
         <script src="/static/app.js"></script>

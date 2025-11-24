@@ -2151,12 +2151,21 @@ function renderFileUploadQuestion(question, index) {
   
   let filesHtml = '';
   if (sessionFiles.length > 0) {
-    filesHtml = '<div class="mt-4"><p class="font-semibold text-gray-700 mb-2">Uploaded files:</p><ul class="space-y-1">';
+    filesHtml = '<div class="mt-4"><p class="font-semibold text-gray-700 mb-2">Uploaded files:</p><ul class="space-y-2">';
     sessionFiles.forEach(file => {
       filesHtml += `
-        <li class="text-sm text-gray-600">
-          <i class="fas fa-file mr-2 text-blue-600"></i>
-          ${file.file_name} (${(file.file_size / 1024).toFixed(1)} KB)
+        <li class="text-sm text-gray-600 flex items-center justify-between bg-gray-50 p-2 rounded">
+          <span>
+            <i class="fas fa-file mr-2 text-blue-600"></i>
+            ${file.file_name} (${(file.file_size / 1024).toFixed(1)} KB)
+          </span>
+          <button 
+            onclick="deleteFile(${file.id}, '${question.id}')" 
+            class="text-red-600 hover:text-red-800 ml-4"
+            title="Delete file"
+          >
+            <i class="fas fa-trash-alt"></i>
+          </button>
         </li>
       `;
     });
@@ -2606,6 +2615,33 @@ async function uploadFile(questionId, phase) {
   } catch (error) {
     console.error('Error uploading file:', error);
     statusDiv.innerHTML = '<p class="text-red-600"><i class="fas fa-exclamation-circle mr-2"></i>Upload failed. Please try again.</p>';
+  }
+}
+
+// Delete file
+async function deleteFile(fileId, questionId) {
+  if (!confirm('Are you sure you want to delete this file?')) {
+    return;
+  }
+  
+  const statusDiv = document.getElementById(`upload-status-${questionId}`);
+  
+  try {
+    statusDiv.innerHTML = '<p class="text-blue-600"><i class="fas fa-spinner fa-spin mr-2"></i>Deleting file...</p>';
+    
+    await axios.delete(`/api/upload/${fileId}`);
+    
+    // Reload files
+    const filesResponse = await axios.get(`/api/session/${state.sessionId}/files`);
+    state.files = filesResponse.data.files;
+    
+    statusDiv.innerHTML = '<p class="text-green-600"><i class="fas fa-check-circle mr-2"></i>File deleted successfully!</p>';
+    
+    // Refresh view
+    setTimeout(() => showInterviewScreen(), 1000);
+  } catch (error) {
+    console.error('Error deleting file:', error);
+    statusDiv.innerHTML = '<p class="text-red-600"><i class="fas fa-exclamation-circle mr-2"></i>Delete failed. Please try again.</p>';
   }
 }
 

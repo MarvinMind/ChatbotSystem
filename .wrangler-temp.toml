@@ -1,0 +1,4 @@
+name = "renoir-casestudy-system"
+account_id = "64eafbdb81651010ebdd24644fa3e2fd"
+compatibility_date = "2025-10-31"
+pages_build_output_dir = "./dist"
