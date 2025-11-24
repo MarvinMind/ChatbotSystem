@@ -1721,42 +1721,49 @@ app.get('/', (c) => {
           html {
             width: 100%;
             height: 100%;
-            overflow-x: hidden;
+            overflow-x: hidden !important;
             font-size: 16px;
           }
           
           body {
             width: 100%;
             min-width: 320px;
-            max-width: 100vw;
-            overflow-x: hidden;
+            max-width: 100vw !important;
+            overflow-x: hidden !important;
             margin: 0;
             padding: 0;
           }
           
+          /* Force all child elements to respect viewport width */
+          body * {
+            max-width: 100%;
+          }
+          
           /* Container responsive behavior */
           .container {
-            width: 100%;
-            max-width: 1280px;
-            margin: 0 auto;
-            padding-left: 1rem;
-            padding-right: 1rem;
+            width: 100% !important;
+            max-width: 1280px !important;
+            margin: 0 auto !important;
+            padding-left: 1rem !important;
+            padding-right: 1rem !important;
+            box-sizing: border-box !important;
           }
           
           /* Prevent overflow on all elements */
           img, video, iframe, table {
-            max-width: 100%;
+            max-width: 100% !important;
             height: auto;
           }
           
           /* Responsive text areas and inputs */
-          textarea, input[type="text"], input[type="email"] {
-            max-width: 100%;
+          textarea, input[type="text"], input[type="email"], input[type="password"] {
+            max-width: 100% !important;
             word-wrap: break-word;
+            box-sizing: border-box !important;
           }
           
           /* Make buttons responsive */
-          button {
+          button, a {
             max-width: 100%;
           }
           
@@ -1764,6 +1771,28 @@ app.get('/', (c) => {
           .overflow-x-auto {
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
+          }
+          
+          /* Force all divs and sections to be contained */
+          div, section, main, article, aside, header, footer {
+            max-width: 100%;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+          }
+          
+          /* Prevent text from causing overflow */
+          p, h1, h2, h3, h4, h5, h6, span, label {
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            hyphens: auto;
+          }
+          
+          /* Fix for extreme zoom levels */
+          @media (max-width: 640px) {
+            .container {
+              padding-left: 0.5rem !important;
+              padding-right: 0.5rem !important;
+            }
           }
           
           /* Mobile responsive adjustments */
@@ -1796,10 +1825,39 @@ app.get('/', (c) => {
               max-width: 1200px;
             }
           }
+          
+          /* Critical fix for extreme zoom levels (50% and below) */
+          @supports (zoom: 0.5) {
+            body {
+              overflow-x: hidden !important;
+            }
+          }
+          
+          /* Override Tailwind max-width utilities at extreme zoom */
+          .max-w-md, .max-w-lg, .max-w-xl, .max-w-2xl, 
+          .max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl {
+            max-width: 100% !important;
+          }
+          
+          /* Ensure rounded elements don't overflow */
+          .rounded, .rounded-lg, .rounded-xl {
+            overflow: hidden;
+          }
+          
+          /* Fix flex containers at extreme zoom */
+          .flex {
+            flex-wrap: wrap;
+            max-width: 100%;
+          }
+          
+          /* Prevent padding from causing overflow */
+          .p-8, .p-6, .p-4 {
+            padding: min(2rem, 5vw) !important;
+          }
         </style>
     </head>
     <body class="bg-gray-50 min-h-screen">
-        <div class="container mx-auto py-8">
+        <div class="container mx-auto py-8" style="max-width: 100%; overflow-x: hidden;">
             <!-- Header -->
             <div class="bg-white rounded-lg shadow-lg p-8 mb-6 border-t-4 border-renoir-green">
                 <div class="flex items-center justify-between mb-4">
