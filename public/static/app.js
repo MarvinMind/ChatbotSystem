@@ -2147,7 +2147,10 @@ function renderTextQuestion(question, index, response) {
 
 // Render file upload question
 function renderFileUploadQuestion(question, index) {
-  const sessionFiles = state.files.filter(f => f.phase === state.currentPhase);
+  // Filter files by both phase AND question_id
+  const sessionFiles = state.files.filter(f => 
+    f.phase === state.currentPhase && f.question_id === question.id
+  );
   
   let filesHtml = '';
   if (sessionFiles.length > 0) {
@@ -2596,6 +2599,7 @@ async function uploadFile(questionId, phase) {
       formData.append('file', file);
       formData.append('session_id', state.sessionId);
       formData.append('phase', phase);
+      formData.append('question_id', questionId); // Add question_id to associate file with specific question
       
       await axios.post('/api/upload', formData, {
         headers: {
@@ -2760,7 +2764,10 @@ async function generateDraft() {
         
         // For file upload questions, check if files are uploaded
         if (question.type === 'file') {
-          const sessionFiles = state.files.filter(f => f.phase === phaseData.id);
+          // Filter by both phase AND question_id to check files for this specific question
+          const sessionFiles = state.files.filter(f => 
+            f.phase === phaseData.id && f.question_id === question.id
+          );
           
           // If no files uploaded for this required file question
           if (sessionFiles.length === 0) {

@@ -872,8 +872,9 @@ app.post('/api/upload', async (c) => {
   const file = formData.get('file') as File;
   const sessionId = formData.get('session_id') as string;
   const phase = parseInt(formData.get('phase') as string);
+  const questionId = formData.get('question_id') as string;
   
-  if (!file || !sessionId || !phase) {
+  if (!file || !sessionId || !phase || !questionId) {
     return c.json({ error: 'Missing required fields' }, 400);
   }
 
@@ -886,7 +887,7 @@ app.post('/api/upload', async (c) => {
 
   try {
     const fileBuffer = await file.arrayBuffer();
-    const r2Key = `${sessionId}/${phase}/${Date.now()}-${file.name}`;
+    const r2Key = `${sessionId}/${phase}/${questionId}/${Date.now()}-${file.name}`;
     
     await c.env.R2.put(r2Key, fileBuffer, {
       httpMetadata: {
@@ -896,9 +897,9 @@ app.post('/api/upload', async (c) => {
 
     // Save file metadata to database
     await c.env.DB.prepare(`
-      INSERT INTO uploaded_files (session_id, phase, file_name, file_type, file_size, r2_key)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).bind(sessionId, phase, file.name, file.type, file.size, r2Key).run();
+      INSERT INTO uploaded_files (session_id, phase, question_id, file_name, file_type, file_size, r2_key)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).bind(sessionId, phase, questionId, file.name, file.type, file.size, r2Key).run();
 
     return c.json({ 
       success: true, 
