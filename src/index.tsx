@@ -1168,10 +1168,21 @@ app.post('/api/draft/submit', async (c) => {
   } catch (error) {
     console.error('Error submitting draft:', error);
     const errorMessage = error instanceof Error ? error.message : 'Failed to submit draft';
+    
+    // Provide helpful hints based on error type
+    let hint = undefined;
+    if (errorMessage.includes('RESEND_API_KEY')) {
+      hint = 'Email service API key not configured in Cloudflare Pages settings';
+    } else if (errorMessage.includes('Invalid PM boss email format')) {
+      hint = 'Please check the email address format for PM\'s boss email';
+    } else if (errorMessage.includes('Resend API error')) {
+      hint = 'Email service rejected the request. Check email addresses and API key permissions.';
+    }
+    
     return c.json({ 
       error: 'Failed to submit draft', 
       details: errorMessage,
-      hint: errorMessage.includes('Resend API') ? 'Email service may not be configured properly' : undefined
+      hint: hint
     }, 500);
   }
 });
@@ -1634,11 +1645,42 @@ async function sendEmailViaResend(
   draftContent: string,
   attachments: Array<{filename: string, content: string}>
 ): Promise<void> {
+  // Email validation regex
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  
   // Build recipient list
   const recipients = [marketingEmail];
   if (pmBossEmail && pmBossEmail.trim()) {
-    recipients.push(pmBossEmail.trim());
+    const trimmedEmail = pmBossEmail.trim();
+    
+    // Validate email format
+    if (!emailRegex.test(trimmedEmail)) {
+      throw new Error(`Invalid PM boss email format: ${trimmedEmail}`);
+    }
+    
+    recipients.push(trimmedEmail);
   }
+
+  console.log('Sending email to recipients:', recipients);
+  console.log('Attachments count:', attachments.length);
+
+  const emailPayload = {
+    from: 'Case Study System <onboarding@resend.dev>',
+    to: recipients,
+    subject: `New Case Study Draft - ${session.client_name || 'Client'}`,
+    html: `
+      <h2>New Case Study Draft Submitted</h2>
+      <p><strong>Consultant:</strong> ${session.consultant_name} (${session.consultant_email})</p>
+      <p><strong>Client:</strong> ${session.client_name || 'Not specified'}</p>
+      <p><strong>Submitted:</strong> ${new Date().toLocaleString()}</p>
+      <p><strong>Attachments:</strong> ${attachments.length} file(s)</p>
+      <hr>
+      <div style="white-space: pre-wrap; font-family: Arial, sans-serif;">
+        ${draftContent.replace(/\n/g, '<br>')}
+      </div>
+    `,
+    attachments: attachments
+  };
 
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -1646,29 +1688,25 @@ async function sendEmailViaResend(
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${apiKey}`
     },
-    body: JSON.stringify({
-      from: 'Case Study System <onboarding@resend.dev>',
-      to: recipients,
-      subject: `New Case Study Draft - ${session.client_name || 'Client'}`,
-      html: `
-        <h2>New Case Study Draft Submitted</h2>
-        <p><strong>Consultant:</strong> ${session.consultant_name} (${session.consultant_email})</p>
-        <p><strong>Client:</strong> ${session.client_name || 'Not specified'}</p>
-        <p><strong>Submitted:</strong> ${new Date().toLocaleString()}</p>
-        <p><strong>Attachments:</strong> ${attachments.length} file(s)</p>
-        <hr>
-        <div style="white-space: pre-wrap; font-family: Arial, sans-serif;">
-          ${draftContent.replace(/\n/g, '<br>')}
-        </div>
-      `,
-      attachments: attachments
-    })
+    body: JSON.stringify(emailPayload)
   });
 
   if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`Resend API error: ${error}`);
+    const errorText = await response.text();
+    console.error('Resend API error response:', errorText);
+    console.error('Status:', response.status, response.statusText);
+    
+    // Try to parse error details
+    try {
+      const errorJson = JSON.parse(errorText);
+      throw new Error(`Resend API error (${response.status}): ${errorJson.message || errorText}`);
+    } catch {
+      throw new Error(`Resend API error (${response.status}): ${errorText}`);
+    }
   }
+  
+  const responseData = await response.json();
+  console.log('Email sent successfully, ID:', responseData.id);
 }
 
 // ========================================
