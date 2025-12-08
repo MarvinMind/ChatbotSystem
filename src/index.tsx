@@ -1157,13 +1157,17 @@ app.post('/api/draft/submit', async (c) => {
       UPDATE projects SET status = 'submitted', submitted_at = CURRENT_TIMESTAMP WHERE session_id = ?
     `).bind(session_id).run();
 
-    const recipientInfo = pm_boss_email && pm_boss_email.trim() 
-      ? 'marketing team and PM\'s manager' 
-      : 'marketing team';
+    // Determine success message based on whether PM boss email was provided
+    let message = '';
+    if (pm_boss_email && pm_boss_email.trim()) {
+      message = `Draft submitted successfully to marketing team with ${attachments.length} attachment(s). Note: PM manager email not sent (demo system - domain verification required for additional recipients).`;
+    } else {
+      message = `Draft submitted successfully to marketing team with ${attachments.length} attachment(s)`;
+    }
 
     return c.json({ 
       success: true, 
-      message: `Draft submitted successfully to ${recipientInfo} with ${attachments.length} attachment(s)`
+      message: message
     });
   } catch (error) {
     console.error('Error submitting draft:', error);
@@ -1703,32 +1707,11 @@ async function sendEmailViaResend(
   // Send email to marketing team (always - this must succeed)
   await sendSingleEmail(marketingEmail, 'marketing team');
 
-  // Send separate email to PM boss (if provided)
-  // NOTE: This is best-effort - if it fails (e.g., domain not verified in Resend),
-  // we still consider the submission successful since marketing team was notified
+  // NOTE: PM boss email intentionally NOT sent in demo system
+  // Domain verification (renoirgroup.com) required for sending to additional recipients
+  // This avoids 403 errors from Resend API on unverified domains
   if (pmBossEmail && pmBossEmail.trim()) {
-    const trimmedEmail = pmBossEmail.trim();
-    
-    // Validate email format
-    if (!emailRegex.test(trimmedEmail)) {
-      console.warn(`Invalid PM boss email format: ${trimmedEmail}, skipping...`);
-    } else {
-      try {
-        await sendSingleEmail(trimmedEmail, "PM's manager");
-      } catch (error) {
-        // Log the error but don't fail the entire submission
-        console.error(`Failed to send to PM's manager (non-critical):`, error);
-        console.warn('Draft submission will still succeed since marketing team was notified');
-        
-        // Only throw error if it's not a Resend domain verification issue (403)
-        const errorMessage = error instanceof Error ? error.message : String(error);
-        if (!errorMessage.includes('403') && !errorMessage.includes('validation_error')) {
-          throw error; // Re-throw if it's a different error
-        }
-        // Otherwise, continue - this is expected for unverified domains
-        console.log('Continuing despite PM manager email failure (domain not verified)');
-      }
-    }
+    console.log(`PM boss email provided (${pmBossEmail.trim()}) but not sent - demo system with unverified domain`);
   }
 
   console.log('Email submission completed successfully');
