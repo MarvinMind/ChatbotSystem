@@ -1700,22 +1700,38 @@ async function sendEmailViaResend(
     console.log(`Email sent successfully to ${recipientType}, ID:`, responseData.id);
   }
 
-  // Send email to marketing team (always)
+  // Send email to marketing team (always - this must succeed)
   await sendSingleEmail(marketingEmail, 'marketing team');
 
   // Send separate email to PM boss (if provided)
+  // NOTE: This is best-effort - if it fails (e.g., domain not verified in Resend),
+  // we still consider the submission successful since marketing team was notified
   if (pmBossEmail && pmBossEmail.trim()) {
     const trimmedEmail = pmBossEmail.trim();
     
     // Validate email format
     if (!emailRegex.test(trimmedEmail)) {
-      throw new Error(`Invalid PM boss email format: ${trimmedEmail}`);
+      console.warn(`Invalid PM boss email format: ${trimmedEmail}, skipping...`);
+    } else {
+      try {
+        await sendSingleEmail(trimmedEmail, "PM's manager");
+      } catch (error) {
+        // Log the error but don't fail the entire submission
+        console.error(`Failed to send to PM's manager (non-critical):`, error);
+        console.warn('Draft submission will still succeed since marketing team was notified');
+        
+        // Only throw error if it's not a Resend domain verification issue (403)
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        if (!errorMessage.includes('403') && !errorMessage.includes('validation_error')) {
+          throw error; // Re-throw if it's a different error
+        }
+        // Otherwise, continue - this is expected for unverified domains
+        console.log('Continuing despite PM manager email failure (domain not verified)');
+      }
     }
-    
-    await sendSingleEmail(trimmedEmail, "PM's manager");
   }
 
-  console.log('All emails sent successfully');
+  console.log('Email submission completed successfully');
 }
 
 // ========================================

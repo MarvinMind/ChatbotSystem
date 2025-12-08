@@ -2978,7 +2978,11 @@ async function submitDraft() {
     }, 3000);
   } catch (error) {
     console.error('Error submitting draft:', error);
+    console.error('Error response:', error.response);
+    console.error('Error response data:', error.response?.data);
+    
     const errorMessage = error.response?.data?.error || error.response?.data?.details || error.message || 'Failed to submit draft';
+    const errorDetails = error.response?.data?.details || '';
     const errorHint = error.response?.data?.hint || '';
     
     statusDiv.innerHTML = `
@@ -2987,8 +2991,10 @@ async function submitDraft() {
           <i class="fas fa-exclamation-circle mr-2"></i>
           Failed to submit draft
         </p>
-        <p class="text-red-700 text-sm">${errorMessage}</p>
+        <p class="text-red-700 text-sm mb-2">${errorMessage}</p>
+        ${errorDetails && errorDetails !== errorMessage ? `<p class="text-red-600 text-sm mb-2"><strong>Details:</strong> ${errorDetails}</p>` : ''}
         ${errorHint ? `<p class="text-red-600 text-sm mt-2"><i class="fas fa-info-circle mr-1"></i>${errorHint}</p>` : ''}
+        <p class="text-red-500 text-xs mt-3"><strong>Tip:</strong> Check browser console (F12) for more details</p>
       </div>
     `;
   }
