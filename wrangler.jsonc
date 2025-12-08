@@ -18,5 +18,8 @@
       "binding": "R2",
       "bucket_name": "casestudy-uploads"
     }
-  ]
+  ],
+  "vars": {
+    "ENVIRONMENT": "production"
+  }
 }

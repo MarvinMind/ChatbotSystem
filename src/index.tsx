@@ -1129,6 +1129,11 @@ app.post('/api/draft/submit', async (c) => {
     }
 
     // Check if Resend API key is configured
+    console.log('Checking environment variables...');
+    console.log('RESEND_API_KEY exists:', !!c.env.RESEND_API_KEY);
+    console.log('RESEND_API_KEY length:', c.env.RESEND_API_KEY?.length || 0);
+    console.log('Available env keys:', Object.keys(c.env || {}));
+    
     if (!c.env.RESEND_API_KEY) {
       throw new Error('RESEND_API_KEY environment variable is not configured. Please add it in Cloudflare Pages settings.');
     }
